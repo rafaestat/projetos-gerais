@@ -17,6 +17,14 @@ Uma corrida de kart no estilo **Mario Kart**, colorida e fácil, feita especialm
 - **🚀 Modo Espaço:** uma corrida em cada planeta (Terra, Lua, Marte e Saturno), viajando pelo espaço entre eles.
 - **🦖 Vale dos Dinossauros:** o T-Rex persegue quem está em último e come quem ele alcançar. Fuja dele e
   cuidado com as bombas 💣!
+- **🪙 Moedas e cofrinho:** moedas em cobrinha, coração e escrevendo LARA na pista, uma **chuva de moedas** por
+  corrida e o ímã 🧲. Tudo cai no cofrinho (`cofre.js`), o mesmo do jogo do dinossauro, e vira chapéu e rastro na
+  **Lojinha**. Fica salvo só no aparelho e não envolve dinheiro de verdade.
+- **🪂 Voo de asa-delta** por cima de um abismo em cada pista, com moedas no ar.
+- **💨 Vácuo:** fique colada atrás de um rival até o anel fechar e ganhe um turbo.
+- **🐑 Obstáculos** atravessam a pista (feno, caranguejo, rosquinha, disco voador, filhote de dino...).
+- **⭐ Três missões por pista:** pódio, juntar moedas e uma só daquela pista. As estrelas ficam salvas.
+- **🪙 Caverna do Tesouro:** pista nova na Corrida Livre.
 - 3 velocidades: 🐢 Fácil, 🐇 Médio e 🚀 Rápido. 10 personagens e 9 cores de kart.
 
 No computador: setas ← → para dirigir, espaço para usar item, P para pausar.
@@ -34,10 +42,18 @@ Link: https://rafaestat.github.io/projetos-gerais/hopper/
 - **Cada dino tem seu jeito:** o raptor corre em arrancadas; o T-Rex bebê persegue; o triceratops cisca o chão
   e dá cabeçada (se bate na parede fica tonto); o estegossauro dorme até alguém chegar perto;
   o pterodáctilo marca o chão com um círculo vermelho e mergulha.
-- **Recompensas:** ovos surpresa 🥚 (amiguinho que joga coraçõezinhos, super tiro 🌈, bolha 🛡️, ímã de estrelas 🧲),
+- **Ovos de dinossauro:** 4 ninhos por fase. O ovo racha, nasce o filhotinho e ele entra na fila atrás da Lara,
+  jogando coraçõezinhos nos dinos. Achou os quatro: +20 moedas.
+- **O filhote defende o gigante:** quando ela chega perto do chefão, o ovo do ninho dele racha e o filhote entra na
+  frente dos tiros e dá cabeçada. Ele nunca se machuca: fica tonto uns segundos (hora de acertar o gigante) e, no
+  fim, vira amigo e acompanha a Lara nas outras fases.
+- **🚀 Viagem ao espaço jogável** (`hopper/viagem.js`): arraste o dedo para pilotar; o foguete atira sozinho. Nuvens,
+  Lua, asteroides, hipervelocidade e o Rex Astronauta. Também dá para ir direto pela tela inicial.
+- **Baús** escondidos valem 25 moedas.
+- **Recompensas:** ovos surpresa 🥚 (super tiro 🌈, bolha 🛡️, ímã de moedas 🧲),
   combo ao derrotar dinos em sequência, nota de 1 a 3 estrelas e um álbum dos dinos derrotados.
 - No fim do labirinto, o **T-Rex gigante** acorda com o único rugido do jogo e aparece a barra de vida.
-  São 20 tiros para derrubar. Se ele alcança a Lara: "NHAC!" e cospe ela de volta ("BLÉ!") — ninguém perde.
+  Ele também bate o pé e derruba pedras (o alvo vermelho avisa antes). Se ele alcança a Lara: "NHAC!" e cospe ela de volta ("BLÉ!") — ninguém perde.
 - Dino que encosta só empurra a Lara ("Ai!").
 - **Controle de PlayStation (Bluetooth):** direcional ou analógico anda; X, quadrado, R1/R2 ou L1/L2 atiram;
   X ou Options começa. Vibra no rugido e nas batidas.

@@ -208,6 +208,17 @@ canvas {
   font-size: clamp(14px, 4vw, 19px);
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
 }
+.track-card { position: relative; }
+.track-card .st { display: flex; gap: 2px; font-size: 22px; line-height: 1; background: rgba(43, 29, 74, 0.55); border-radius: 99px; padding: 1px 9px 3px; }
+.track-card .st b { color: rgba(255, 255, 255, 0.35); }
+.track-card .st b.on { color: #ffd23f; }
+.track-card .nova { position: absolute; top: -8px; right: -8px; font-style: normal; font-weight: bold; font-size: 14px; color: #fff; background: #ff5d8f; border: 3px solid #fff; border-radius: 99px; padding: 2px 9px; transform: rotate(8deg); }
+#res-stars { width: min(92vw, 420px); display: flex; flex-direction: column; gap: 4px; }
+.mis { display: flex; align-items: center; gap: 8px; border-radius: 14px; padding: 3px 12px; background: rgba(43, 29, 74, 0.55); color: rgba(255, 255, 255, 0.75); font-weight: bold; font-size: clamp(14px, 4vw, 18px); text-align: left; }
+.mis b { font-size: 24px; line-height: 1; color: rgba(255, 255, 255, 0.3); }
+.mis.ok { background: rgba(43, 29, 74, 0.8); color: #fff; }
+.mis.ok b { color: #ffd23f; }
+a.link-btn { text-decoration: none; }
 
 /* ---------- Troféus ---------- */
 #trophy-shelf {

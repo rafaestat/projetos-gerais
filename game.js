@@ -9,6 +9,13 @@
    - Largada turbo, moedas que deixam o kart mais rápido
    - Copa de 4 corridas com pontos e troféu; 3 velocidades
    - Música e sons gerados na hora (WebAudio), sem arquivos
+   - Moedas em todo lugar (inclusive escrevendo LARA na pista), chuva de
+     moedas, ímã 🧲; tudo cai no cofrinho (cofre.js) e vira chapéu e rastro
+   - Voo de asa-delta por cima de um abismo em cada pista
+   - Vácuo: colar atrás de um rival carrega um turbo
+   - Obstáculos que atravessam a pista (ovelha, caranguejo, disco voador...)
+   - 3 missões por pista, que valem estrelas
+   - Cenário desenhado (cenario.js), com luz, névoa e profundidade
    Controle: arraste o dedo (ou setas) para dirigir; botão grande
    (ou espaço) para usar o item.
    ==================================================================== */
@@ -18,14 +25,16 @@
 
   const $ = (id) => document.getElementById(id);
   const canvas = $("game");
-  const ctx = canvas.getContext("2d");
+  let ctx = canvas.getContext("2d");
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const FONT = "'Comic Sans MS','Chalkboard SE','Trebuchet MS',system-ui,sans-serif";
 
   /* ---------------- Dados salvos ------------------------------------ */
   const SAVE_KEY = "corridaLara.v2";
-  const save = { muted: false, char: 0, color: 0, cc: 0, trophies: {} };
+  const save = { muted: false, char: 0, color: 0, cc: 0, trophies: {}, stars: {} };
   try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || "{}")); } catch (e) { /* sem save */ }
+  if (!save.stars || typeof save.stars !== "object") save.stars = {};
+  const Cofre = window.Cofre, Cenario = window.Cenario;
   function persist() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* tudo bem */ }
   }
@@ -62,8 +71,8 @@
   ];
   let CC = CCS[save.cc] || CCS[0];
 
-  const ITEM_ICON = { mush: "🍄", banana: "🍌", shell: "🐚", star: "🌟", bolt: "⚡" };
-  const ROULETTE = ["🍄", "🍌", "🐚", "🌟", "⚡"];
+  const ITEM_ICON = { mush: "🍄", banana: "🍌", shell: "🐚", star: "🌟", bolt: "⚡", mag: "🧲" };
+  const ROULETTE = ["🍄", "🍌", "🐚", "🌟", "⚡", "🧲"];
   const DRIFT_COLORS = [null, "#4fc3ff", "#ffa726", "#ff4fd8"];
   const PTS = [15, 12, 10, 8, 6, 4, 2, 1];
   const MEDALS = ["🥇", "🥈", "🥉"];
@@ -148,7 +157,7 @@
       },
       layout: [[0, 40, 0, 0, 0], [20, 30, 20, 1.8, 900], [20, 30, 20, -1.8, -900], [0, 40, 0, 0, 0], [20, 40, 20, -2.8, 0],
         [10, 30, 10, 0, 1200], [10, 30, 10, 0, -1200], [20, 40, 20, 3, 0], [0, 40, 0, 0, 0]],
-      ramps: [0.22, 0.48, 0.82],
+      ramps: [0.2, 0.84],
     },
     {
       name: "Marte", icon: "🔴", song: 2, space: true, planet: "mars",
@@ -190,21 +199,55 @@
       bombs: [0.2, 0.5, 0.86],
     },
   ];
+  // o que cada pista tem de especial: haz = obstáculo que atravessa; gap = o que tem no abismo do voo;
+  // fly = onde fica o voo; tuft = miudezas da beira; mis = a missão só dela
+  const EXTRA = [
+    { haz: "feno", gap: "rio", fly: 0.8, tuft: "grama", mis: "atalho" },
+    { haz: "caranguejo", gap: "mar", fly: 0.68, tuft: "areia", mis: "voo" },
+    { haz: "rosca", gap: "choco", fly: 0.7, tuft: "doce", mis: "vacuo" },
+    { haz: "estrela", gap: "ceu", fly: 0.6, tuft: "brilho", mis: "limpa" },
+    { haz: "ovelha", gap: "rio", fly: 0.82, tuft: "grama", mis: "turbo" },
+    { haz: "meteoro", gap: "ceu", fly: 0.52, tuft: "pedra", mis: "manobra" },
+    { haz: "ufo", gap: "lava", fly: 0.8, tuft: "marte", mis: "limpa" },
+    { haz: "gelo", gap: "ceu", fly: 0.84, tuft: "brilho", mis: "voo" },
+    { haz: "filhote", gap: "lava", fly: 0.6, tuft: "grama", mis: "ovos" },
+    { haz: "carrinho", gap: "lava", fly: 0.46, tuft: "ouro", mis: "voo", rich: true },
+  ];
+  TRACKS.push({
+    name: "Caverna do Tesouro", icon: "🪙", song: 2, nova: true,
+    th: {
+      sky: ["#1a0b3a", "#a8501e"], stars: true, far: "#3a1d52", near: "#5c2c4a", peaks: true,
+      grass: ["#b8792e", "#c98a3a"], rumble: ["#ffd23f", "#fff6c0"], road: ["#4a3a5e", "#524168"], lane: "#ffd23f",
+      dust: "rgba(255,200,90,0.7)",
+      decor: ["ouro", "💎", "tocha", "ouro", "🌑", "bau", "💎"], marks: ["bau", "🏰", "bau", "ouro"],
+    },
+    layout: [[0, 40, 0, 0, 0], [20, 35, 20, 2.8, 500], [15, 25, 15, -2.4, -500], [0, 50, 0, 0, 0], [20, 40, 20, -3.2, 0],
+      [10, 25, 10, 1.8, 900], [10, 25, 10, -1.8, -900], [0, 30, 0, 0, 0], [25, 45, 25, 3.4, 0], [0, 35, 0, 0, 0]],
+    ramps: [0.26, 0.8],
+  });
+  TRACKS.forEach((t, i) => Object.assign(t, EXTRA[i]));
   const CUP_LIST = [0, 1, 2, 3, 8], SPACE_LIST = [4, 5, 6, 7];
 
   const SMALL_DECOR = ["🍄", "🌷", "🌼", "🦀", "🐚", "🏐", "🌺", "🍓", "🍬", "🍪", "🚩", "🧑‍🚀", "👽", "🤖", "💎", "❄️", "🧊", "🐑", "🐄", "🥚", "🦴", "🌿"];
 
   /* ---------------- Tela e projeção --------------------------------- */
   const SEG_L = 200, DRAW = 72, CAM_DIST = 1100, LAPS = 3, NR = 8, START = 12;
-  const lineZ = START * SEG_L;
+  const lineZ = START * SEG_L, FLY = 26;   // FLY = tamanho do abismo, em fatias
   let W = 0, H = 0, dpr = 1, HOR = 0, FOCAL = 1, CAM_H = 1000, PLAYER_Y = 0;
-  let ROAD_W = 1500, KW = 500, CURVE_K = 1;
+  let ROAD_W = 1500, KW = 500, CURVE_K = 1, bgKey = "";
   const clouds = [], stars = [];
+  // celular engasgando? desenha com um pouco menos de pontos (quase não se nota) e volta a ficar liso
+  let QUAL = 1, slowN = 0, okN = 0;
+  function governor(ms) {
+    if (ms > 200 || ms <= 0) return;
+    okN++; if (ms > 23) slowN++;
+    if (okN >= 100) { if (slowN > 55 && QUAL > 0.6) { QUAL = QUAL > 0.8 ? 0.75 : 0.58; resize(); } okN = slowN = 0; }
+  }
 
   function resize() {
     W = window.innerWidth;
     H = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2400000 / Math.max(1, W * H)));
+    dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2400000 / Math.max(1, W * H))) * QUAL;
     canvas.width = Math.floor(W * dpr);
     canvas.height = Math.floor(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -217,6 +260,7 @@
     ROAD_W = (((land ? 0.78 : 1.35) * W) / 2) * CAM_DIST / FOCAL;
     KW = 0.34 * ROAD_W;
     CURVE_K = ROAD_W / 1400;
+    bgKey = "";
   }
   window.addEventListener("resize", resize);
   resize();
@@ -298,7 +342,11 @@
   function arp(notes, gap, dur, type, vol) { notes.forEach((m, i) => tone(mtof(m), dur, type, vol, i * gap)); }
 
   const sfx = {
-    coin: () => { tone(1320, 0.08, "triangle", 0.16); tone(1760, 0.14, "triangle", 0.12, 0.06); },
+    // a escadinha sobe quando ela pega moedas em sequência
+    coin: (n) => { const f = 990 * Math.pow(2, ([0, 2, 4, 7, 9][(n || 0) % 5] + 12 * (Math.floor((n || 0) / 5) % 2)) / 12); tone(f, 0.07, "triangle", 0.15); tone(f * 1.5, 0.12, "triangle", 0.11, 0.05); },
+    big: () => arp([84, 88, 91, 96], 0.045, 0.12, "triangle", 0.15),
+    fly: () => { arp([67, 72, 76, 79, 84, 88], 0.07, 0.22, "triangle", 0.12); if (AC) noiseAt(AC.currentTime, 1.4, 0.1, 900); },
+    draft: () => { if (AC) noiseAt(AC.currentTime, 0.5, 0.12, 1800); tone(330, 0.4, "sine", 0.12, 0, 990); },
     box: () => arp([84, 88, 91], 0.04, 0.08, "square", 0.06),
     tick: () => tone(900 + Math.random() * 500, 0.03, "square", 0.04),
     get: () => arp([79, 84, 88, 91], 0.05, 0.1, "triangle", 0.14),
@@ -453,7 +501,7 @@
         const c = i < enter ? curve * (i / enter) : i < enter + hold ? curve : curve * (1 - (i - enter - hold) / leave);
         segments.push({
           curve: c, y: y0 + hill * (0.5 - 0.5 * Math.cos((Math.PI * i) / total)),
-          sprites: [], coin: null, boxes: null, boost: null, ramp: false,
+          sprites: [], coins: [], boxes: null, boost: null, ramp: false, gap: 0, tuft: null,
         });
       }
       y = y0 + hill;
@@ -462,15 +510,25 @@
     if (Math.abs(y) > 1) add(0, 30, 0, 0, -y);
     N = segments.length;
     trackLen = N * SEG_L;
-    const free = (i) => { const s = segments[i]; return !s.boxes && !s.boost && !s.ramp && !s.coin; };
+    const free = (i) => { const s = segments[i]; return !s.boxes && !s.boost && !s.ramp && !s.gap && !s.fly; };
+    // voo de asa-delta: rampa de decolagem + abismo (longe da largada e do atalho)
+    {
+      let i = Math.floor(T.fly * N);
+      const sec = T.secret ? Math.floor(T.secret.at * N) : -999;
+      const ok = (j) => { if (j < START + 60 || j + FLY + 24 > N || (sec > 0 && j - 40 < sec && j + FLY + 40 > sec)) return false; for (let q = 0; q < FLY; q += 3) if (Math.abs(segments[j + q].curve) > 2.4) return false; return true; };
+      for (let n = 0; n < N && !ok(i); n++) i = (i + 1) % N;
+      if (ok(i)) { segments[i].fly = true; for (let q = 1; q <= FLY; q++) segments[i + q].gap = q; }
+    }
 
     // enfeites na beira da pista (bichinhos e flores ficam menores que árvores)
     const deco = (e, off, s) => ({ e, off, s: SMALL_DECOR.includes(e) ? s * 0.5 : s });
     for (let i = 0; i < N; i += 3 + Math.floor(r() * 3)) {
       const side = r() < 0.5 ? -1 : 1;
+      if (segments[i].gap) continue;
       segments[i].sprites.push(deco(pick(T.th.decor), side * (1.4 + r() * 1.3), 0.42 + r() * 0.3));
       if (r() < 0.55) segments[i].sprites.push(deco(pick(T.th.decor), -side * (2.3 + r() * 2.2), 0.5 + r() * 0.35));
     }
+    for (let i = 0; i < N; i++) if (!segments[i].gap && r() < 0.62) segments[i].tuft = { off: (r() < 0.5 ? -1 : 1) * (1.28 + r() * r() * 3), s: 0.12 + r() * 0.13 };
     T.th.marks.forEach((e, k) => {
       const i = (START + 25 + Math.floor(((k + 0.4) * N) / T.th.marks.length)) % N;
       segments[i].sprites.push({ e, off: (k % 2 ? 1 : -1) * (3.2 + r() * 0.8), s: 1.5 });
@@ -478,18 +536,10 @@
     // fileiras de caixas de item ❓
     boxSegs = [];
     for (let k = 0; k < 5; k++) {
-      const i = (START + 45 + Math.floor((k * N) / 5)) % N;
+      let i = (START + 45 + Math.floor((k * N) / 5)) % N;
+      while (!free(i)) i = (i + 1) % N;
       segments[i].boxes = [-0.6, -0.2, 0.2, 0.6].map((off) => ({ off, t: 0 }));
       boxSegs.push(segments[i]);
-    }
-    // moedas
-    for (let k = 0; k < 6; k++) {
-      const i = (START + 90 + Math.floor((k * N) / 6)) % N;
-      const lane = r() * 1.2 - 0.6;
-      for (let m = 0; m < 5; m++) {
-        const s = segments[(i + m * 2) % N];
-        if (!s.boxes) s.coin = { off: lane, taken: false };
-      }
     }
     // turbos no chão
     for (let k = 0; k < 4; k++) {
@@ -497,15 +547,12 @@
       for (let n = 0; n < 80 && (Math.abs(segments[i].curve) > 0.4 || !free(i)); n++) i = (i + 1) % N;
       segments[i].boost = { off: r() * 0.9 - 0.45 };
     }
-    // rampas, com moedinhas no ar
+    // rampas
+    const rampAt = [];
     for (const f of T.ramps) {
       let i = Math.floor(f * N) % N;
       for (let n = 0; n < 80 && (Math.abs(segments[i].curve) > 0.3 || !free(i)); n++) i = (i + 1) % N;
-      segments[i].ramp = true;
-      for (let m = 2; m < 8; m++) {
-        const s = segments[(i + m * 2) % N];
-        if (!s.boxes && !s.coin) s.coin = { off: 0, taken: false, air: true };
-      }
+      segments[i].ramp = true; rampAt.push(i);
     }
     // trechos com bombas 💣
     bombSegs = [];
@@ -514,7 +561,7 @@
       for (let n = 0; n < 80 && !free(i); n++) i = (i + 1) % N;
       [[-0.55, 0.55], [0], [-0.75, 0.15, 0.85]].forEach((pat, m) => {
         const sg = segments[(i + m * 7) % N];
-        if (sg.boxes || sg.ramp) return;
+        if (sg.boxes || sg.ramp || sg.gap || sg.fly) return;
         sg.bombs = pat.map((off) => ({ off, t: 0, boom: 0 }));
         bombSegs.push(sg);
       });
@@ -522,7 +569,7 @@
     // atalho secreto, com dicas: placa com seta + trilha de estrelinhas até a entrada
     if (T.secret) {
       let i = Math.floor(T.secret.at * N) % N;
-      const ok = (j) => Math.abs(segments[j].curve) < 0.8 && !segments[j].ramp && !segments[j].boxes;
+      const ok = (j) => Math.abs(segments[j].curve) < 0.8 && !segments[j].ramp && !segments[j].boxes && !segments[j].gap;
       for (let n = 0; n < 120 && !ok(i); n++) i = (i + 1) % N;
       const side = T.secret.side;
       segments[i].secret = { kind: T.secret.kind, side, x: side * 1.5 };
@@ -533,11 +580,47 @@
         sg.sprites = sg.sprites.filter((sp) => sp.off * side < 0 || Math.abs(sp.off) > 2.6);
       }
     }
+    placeCoins(r, rampAt);
+    buildFog();
+    bgKey = "";
     // céu
     clouds.length = 0;
     for (let i = 0; i < 6; i++) clouds.push({ x: Math.random(), y: 0.08 + Math.random() * 0.5, s: 0.6 + Math.random() * 0.9 });
     stars.length = 0;
     for (let i = 0; i < 80; i++) stars.push({ x: Math.random(), y: Math.random() * 0.95, s: 0.6 + Math.random() * 1.8, ph: Math.random() * 9 });
+  }
+
+  /* ---------------- Moedas na pista: desenhos, cobrinhas, letras ---------------- */
+  const GLYPH = {
+    L: ["#...", "#...", "#...", "#...", "####"], A: [".##.", "#..#", "####", "#..#", "#..#"], R: ["###.", "#..#", "###.", "#.#.", "#..#"],
+    heart: [".#.#.", "#####", "#####", ".###.", "..#.."], arrow: ["..#..", ".###.", "#####", "..#..", "..#.."], star: ["..#..", "#####", ".###.", "##.##"],
+  };
+  function placeCoins(r, rampAt) {
+    const put = (i, off, h, kind) => { const sg = segments[((i % N) + N) % N]; if (sg.boxes || sg.bombs || (sg.gap && !h)) return; sg.coins.push({ off, h: h || 0, k: kind || 0, taken: false }); };
+    const glyph = (i, G, sp) => { const w = G[0].length; G.forEach((row, j) => { for (let c = 0; c < w; c++) if (row[c] === "#") put(i + (G.length - 1 - j) * 2, (c - (w - 1) / 2) * (sp || 0.24)); }); return G.length * 2; };
+    // no voo: um arco de moedas grandes e pequenas no caminho da asa
+    const f0 = segments.findIndex((sg) => sg.fly);
+    if (f0 >= 0) for (let q = 3; q <= FLY + 4; q++) { const t = q / (FLY + 6); put(f0 + q, Math.sin(t * Math.PI * 2.5) * 0.55, 60 + Math.sin(t * Math.PI) * 230, q % 6 === 0 ? 1 : 0); }
+    // em cima das rampas
+    for (const i of rampAt) for (let m = 2; m < 12; m += 1) put(i + m, 0, 40 + Math.sin((m / 13) * Math.PI) * 130, m === 7 ? 1 : 0);
+    // LARA escrito no chão, logo depois da primeira curva de caixas
+    let i = START + 54;
+    const clear = (a, n) => { for (let q = -2; q < n; q++) { const sg = segments[(a + q + N) % N]; if (sg.gap || sg.fly || sg.ramp || sg.coins.length) return false; } return true; };
+    let word = false, k = 0;
+    while (i < N - 16) {
+      if (!word && clear(i, 58)) { word = true; for (const ch of "LARA") i += glyph(i, GLYPH[ch], 0.3) + 5; i += 10; continue; }
+      if (!clear(i, 22)) { i += 3; continue; }
+      const kind = Math.floor(r() * 6), lane = r() * 1.1 - 0.55;
+      if (kind === 0) { for (let m = 0; m < 9; m++) put(i + m * 2, lane); i += 18; }
+      else if (kind === 1) { const a = 0.6 * (r() < 0.5 ? -1 : 1); for (let m = 0; m < 16; m++) put(i + m * 1.5 | 0, Math.sin((m / 15) * Math.PI * 2) * a); i += 24; }
+      else if (kind === 2) i += glyph(i, GLYPH.heart);
+      else if (kind === 3) i += glyph(i, GLYPH.star);
+      else if (kind === 4) { for (let m = 0; m < 7; m++) { put(i + m * 2, -0.62); put(i + m * 2, 0.62); } i += 14; }
+      else i += glyph(i, GLYPH.arrow);
+      // uma moedona de vez em quando, num canto mais difícil (no Vale dos Dinossauros é um ovo dourado)
+      if (k++ % 2 === 0) put(i + 5, (r() < 0.5 ? -1 : 1) * (0.7 + r() * 0.2), 0, T.dino ? 2 : 1);
+      i += (T.rich ? 8 : 24) + Math.floor(r() * 16);
+    }
   }
 
   /* ---------------- Estado da corrida ------------------------------- */
@@ -548,6 +631,15 @@
   let msgText = "", msgColor = "#fff", msgT = 0, msgMax = 1;
   let rocketOK = false, raceLabel = "";
   const particles = [], confetti = [];
+  let dyn = [], hazs = [], rainT = 0, rainAt = 9, mis = {}, camUp = 0, camBack = 0, camRoll = 0, plX = 0, plY = 0;
+  // moeda solta no mundo (cai do céu ou espalha quando ela bate)
+  function dropCoin(z, x, h, k) { if (dyn.length < 90) dyn.push({ z, x, h, vh: 0, life: 900, k: k || 0 }); }
+  function loseCoins(r) {
+    r.coins -= Math.min(r.coins, 2);
+    if (!r.isPlayer || state !== "race") return;
+    const n = Math.min(4, r.got); r.got -= n; r.chain = 0; mis.hits++;
+    for (let i = 0; i < n; i++) dropCoin(r.z + 900 + i * 420, clamp(r.x + (Math.random() - 0.5) * 1.1, -0.85, 0.85), 260 + i * 60);
+  }
 
   function msg(text, color, dur) {
     msgText = text;
@@ -564,7 +656,7 @@
       item: null, itemN: 0, roulT: 0, useT: 0,
       boostT: 0, starT: 0, spinT: 0, smallT: 0, bumpT: 0,
       jumpH: 0, jumpV: 0, trick: false, trickA: 0,
-      driftT: 0, driftLvl: 0, driftDir: 0, off: false, eatenT: 0,
+      driftT: 0, driftLvl: 0, driftDir: 0, off: false, eatenT: 0, glide: false, magT: 0, draftT: 0, got: 0, chain: 0, chainT: 0,
     };
   }
 
@@ -583,10 +675,21 @@
     confetti.length = 0;
     targetNX = player.x;
     secret = null;
+    dyn = []; rainT = 0; rainAt = 1.15 + Math.random() * 0.6; camUp = 0; camBack = 0; camRoll = 0;
+    mis = { hits: 0, voo: 0, vacuo: 0, turbo: 0, manobra: 0, atalho: 0, ovos: 0 };
+    // obstáculos espalhados, mais deles nas velocidades maiores
+    hazs = [];
+    const hn = [3, 5, 7][CCS.indexOf(CC)] || 3;
+    for (let k = 0; k < hn; k++) {
+      let i = Math.floor(((k + 0.6) / hn) * N) % N;
+      const bad = (j) => { if (j < START + 30) return true; for (let q = -5; q <= 5; q++) { const sg = segments[(j + q + N) % N]; if (sg.gap || sg.fly || sg.ramp || sg.boxes || sg.bombs || sg.secret || sg.hint) return true; } return false; };
+      for (let n = 0; n < N && bad(i); n++) i = (i + 1) % N;
+      hazs.push({ z: i * SEG_L, x: 0, dir: 1, t: Math.random() * 500, v: 0.012 + 0.004 * CCS.indexOf(CC) + Math.random() * 0.006, off: 0 });
+    }
     dino = T.dino ? { z: Math.min(...racers.map((r) => r.z)) - 3000, x: 0, speed: 0, mode: "wait", t: 720, target: null, anim: 0, step: 0, stepT: 0 } : null;
     finishCount = 0; raceT = 0; shake = 0; flash = 0; msgT = 0; lastRank = NR; rocketOK = false;
     for (const s of segments) {
-      if (s.coin) s.coin.taken = false;
+      for (const c of s.coins) c.taken = false;
       if (s.boxes) for (const b of s.boxes) b.t = 0;
       if (s.bombs) for (const b of s.bombs) { b.t = 0; b.boom = 0; }
     }
@@ -595,9 +698,9 @@
   /* ---------------- Itens ------------------------------------------- */
   function rollItem(rank) {
     const f = (rank - 1) / (NR - 1); // 0 = liderando, 1 = último
-    const table = f < 0.2 ? [["banana", 5], ["shell", 3], ["mush", 2]]
-      : f < 0.6 ? [["banana", 3], ["shell", 3], ["mush", 3], ["mush3", 1], ["star", 1]]
-        : [["mush3", 3], ["shell", 2], ["star", 3], ["bolt", 2], ["mush", 2]];
+    const table = f < 0.2 ? [["banana", 4], ["shell", 3], ["mush", 2], ["mag", 3]]
+      : f < 0.6 ? [["banana", 3], ["shell", 3], ["mush", 3], ["mush3", 1], ["star", 1], ["mag", 3]]
+        : [["mush3", 3], ["shell", 2], ["star", 3], ["bolt", 2], ["mush", 2], ["mag", 1]];
     let sum = 0;
     for (const t of table) sum += t[1];
     let x = Math.random() * sum;
@@ -623,6 +726,9 @@
     } else if (it === "star") {
       r.starT = 420;
       if (me) { sfx.star(); msg("SUPER ESTRELA! 🌟", "#ffe14d", 70); }
+    } else if (it === "mag") {
+      r.magT = 540;
+      if (me) { sfx.star(); msg("ÍMÃ DE MOEDAS! 🧲", "#ff8fa8", 70); }
     } else if (it === "bolt") {
       for (const o of racers) if (o !== r && o.starT <= 0) { o.smallT = 300; o.spinT = Math.max(o.spinT, 30); o.item = null; o.roulT = 0; }
       flash = 16;
@@ -639,7 +745,7 @@
     if (r.starT > 0) return;
     r.jumpH = 1; r.jumpV = 11; r.trick = false; r.trickA = 0;
     r.spinT = 70; r.speed *= 0.3; r.driftT = 0; r.driftLvl = 0;
-    if (me) { shake = 16; flash = 8; r.coins -= Math.min(r.coins, 2); msg("BUM! 💥", "#ff8a3d", 60); }
+    if (me) { shake = 16; flash = 8; loseCoins(r); msg("BUM! 💥", "#ff8a3d", 60); }
   }
 
   /* ---------------- O dinossauro --------------------------------------
@@ -704,10 +810,11 @@
     r.eatenT = 110; r.speed = 0; r.item = null; r.roulT = 0; r.boostT = 0; r.driftT = 0; r.driftLvl = 0;
     if (state !== "race") return;
     sfx.chomp();
-    if (r.isPlayer) { shake = 12; r.coins -= Math.min(r.coins, 2); }
+    if (r.isPlayer) { shake = 12; loseCoins(r); }
     else msg("🦖 NHAC! Comeu " + (r.ch.fem ? "a " : "o ") + r.name + "!", "#ff9f43", 70);
   }
 
+  function vib(p) { try { if (!save.muted && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* ok */ } }
   function hit(o) {
     if (o.starT > 0) return;
     o.spinT = 70;
@@ -715,8 +822,9 @@
     o.driftT = 0;
     o.driftLvl = 0;
     if (o.isPlayer && state === "race") {
-      o.coins -= Math.min(o.coins, 2);
+      loseCoins(o);
       shake = 10;
+      vib(60);
       sfx.hit();
       msg("Ops! 💫", "#fff", 60);
     }
@@ -746,6 +854,10 @@
     for (let q = 1; q < 8; q++) {
       const sg = segments[(i0 + q) % N];
       if (sg.bombs) for (const b of sg.bombs) if (b.t <= 0 && Math.abs(b.off - goal) < 0.3) goal = b.off > 0 ? b.off - 0.5 : b.off + 0.5;
+    }
+    for (const h of hazs) {
+      const d = wrapS(h.z - k.z);
+      if (d > 0 && d < 1500 && Math.abs(h.x - goal) < 0.45) goal = h.x > 0 ? h.x - 0.65 : h.x + 0.65;
     }
     k.steerX = clamp(goal, -0.85, 0.85);
   }
@@ -789,6 +901,12 @@
     r.speed += (top - r.speed) * Math.min(1, a * dt);
     r.z += r.speed * dt;
 
+    // rampa do abismo → abre a asa-delta e voa
+    if ((seg.fly || (seg.gap && !r.glide)) && r.jumpH <= 0) {
+      r.glide = true; r.jumpV = 8.6; r.jumpH = 1; r.trick = false; r.trickA = 0; r.spinT = 0; r.driftT = 0; r.driftLvl = 0;
+      r.boostT = Math.max(r.boostT, 40);
+      if (control) { sfx.fly(); vib(40); msg("VOANDO! 🪂", "#7fe7ff", 70); }
+    }
     // rampa → pulo com manobra
     if (seg.ramp && r.jumpH <= 0 && Math.abs(r.x) < 1.05) {
       r.jumpV = 9 + r.speed * 0.12;
@@ -799,15 +917,17 @@
     }
     if (r.jumpH > 0) {
       r.jumpH += r.jumpV * dt;
-      r.jumpV -= (T.th.grav || 0.55) * dt;
-      r.trickA = Math.min(Math.PI * 2, r.trickA + 0.22 * dt);
+      r.jumpV -= (r.glide ? (seg.gap || seg.fly || r.jumpV > 0 ? 0.115 : 0.3) : T.th.grav || 0.55) * dt;
+      if (r.glide && seg.gap) { if (r.jumpH < 60) { r.jumpH = 60; r.jumpV = Math.max(r.jumpV, 0.4); } if (seg.gap < FLY - 8 && r.jumpV < -1.2) r.jumpV = -1.2; }
+      if (!r.glide) r.trickA = Math.min(Math.PI * 2, r.trickA + 0.22 * dt);
       if (r.jumpH <= 0) {
         r.jumpH = 0;
         r.trickA = 0;
+        if (r.glide) { r.glide = false; r.boostT = Math.max(r.boostT, 55); if (control) { sfx.boost(); msg("POUSO PERFEITO! ✨", "#ffe14d", 55); shake = Math.max(shake, 5); } }
         if (r.trick) {
           r.trick = false;
           r.boostT = Math.max(r.boostT, 45);
-          if (r.isPlayer && state === "race") { msg("MANOBRA! ✨", "#7fe7ff", 60); sfx.boost(); }
+          if (r.isPlayer && state === "race") { mis.manobra++; msg("MANOBRA! ✨", "#7fe7ff", 60); sfx.boost(); }
         }
       }
     }
@@ -824,6 +944,7 @@
       if (r.driftLvl > 0 && !r.off && r.spinT <= 0) {
         r.boostT = Math.max(r.boostT, [0, 35, 60, 90][r.driftLvl]);
         if (control) {
+          mis.turbo++;
           sfx.boost();
           msg(["", "Mini-turbo!", "Super turbo!", "ULTRA TURBO!"][r.driftLvl], DRIFT_COLORS[r.driftLvl], 50);
         }
@@ -832,6 +953,15 @@
       r.driftLvl = 0;
     }
 
+    // vácuo: colar atrás de um rival junta vento e vira turbo
+    if (control) {
+      let colou = false;
+      if (r.jumpH <= 0 && r.boostT <= 0 && !r.off) for (const k of karts) { const d = k.z - r.z; if (d > 260 && d < 1500 && Math.abs(k.x - r.x) < 0.24 && k.eatenT <= 0) { colou = true; break; } }
+      r.draftT = colou ? r.draftT + dt : Math.max(0, r.draftT - dt * 2);
+      if (r.draftT > 55) { r.draftT = 0; r.boostT = 60; mis.vacuo++; sfx.draft(); msg("VÁCUO! 💨", "#c8f4ff", 50); }
+      if (r.chainT > 0) r.chainT -= dt;
+    }
+    if (r.magT > 0) r.magT -= dt;
     if (r.boostT > 0) r.boostT -= dt;
     if (r.starT > 0) r.starT -= dt;
     if (r.smallT > 0) r.smallT -= dt;
@@ -839,16 +969,29 @@
     if (r.bumpT > 0) r.bumpT -= dt;
   }
 
+  // pegou uma moeda: v = valor (moedona e ovo dourado valem 5)
+  function grabCoin(r, k) {
+    const v = k ? 5 : 1;
+    if (r.coins < 10) r.coins = Math.min(10, r.coins + v);
+    if (state !== "race") return;
+    const b = r.got; r.got += v;
+    r.chain = r.chainT > 0 ? r.chain + 1 : 0; r.chainT = 70;
+    if (k) { sfx.big(); if (k === 2) { mis.ovos++; msg("OVO DOURADO! +5 🥚", "#ffe14d", 50); } } else sfx.coin(r.chain);
+    if (r.glide) mis.voo++;
+    coinPop = 12;
+    for (let i = 0; i < (k ? 9 : 3); i++) addP(plX + (Math.random() - 0.5) * 60, plY - 30 - Math.random() * 40, (Math.random() - 0.5) * 5, -2 - Math.random() * 4, 24, i % 2 ? "#ffe14d" : "#fff6c0", 2 + Math.random() * 3);
+    if (Math.floor(r.got / 100) > Math.floor(b / 100)) { r.boostT = Math.max(r.boostT, 50); msg(Math.floor(r.got / 100) * 100 + " MOEDAS! 🪙 TURBO!", "#ffe14d", 70); sfx.boost(); }
+  }
+  let coinPop = 0;
   function pickups(r) {
     if (r.eatenT > 0) return;
     const i0 = idxOf(r.z);
     const me = r.isPlayer && state === "race";
     for (let q = 0; q < 2; q++) {
       const s = segments[(i0 + q) % N];
-      if (r.isPlayer && s.coin && !s.coin.taken && Math.abs(s.coin.off - r.x) < 0.3 && (!s.coin.air || r.jumpH > 40)) {
-        s.coin.taken = true;
-        if (r.coins < 10) r.coins++;
-        if (me) sfx.coin();
+      if (r.isPlayer) for (const c of s.coins) {
+        if (c.taken || Math.abs(c.off - r.x) > 0.27 || (c.h ? r.jumpH < 25 : r.jumpH > 130)) continue;
+        c.taken = true; grabCoin(r, c.k);
       }
       if (s.boxes && r.jumpH < 150) {
         for (const b of s.boxes) {
@@ -878,6 +1021,42 @@
       if (s.boost && r.jumpH <= 0 && Math.abs(s.boost.off - r.x) < 0.3 && r.boostT < 30) {
         r.boostT = 80;
         if (me) { sfx.boost(); msg("TURBO! 🔥", "#ffb347", 40); }
+      }
+    }
+  }
+
+  // ímã, moedas soltas, chuva de moedas e obstáculos
+  function updateWorld(dt) {
+    const P = player, racing = state === "race";
+    if (coinPop > 0) coinPop -= dt;
+    if (P.magT > 0 && !secret && P.eatenT <= 0) {
+      const i0 = idxOf(P.z);
+      for (let q = 0; q < 7; q++) for (const c of segments[(i0 + q) % N].coins) if (!c.taken && (q < 2 || Math.random() < 0.1 * dt)) { c.taken = true; grabCoin(P, c.k); }
+    }
+    if (racing && rainT <= 0 && P.z - lineZ > trackLen * rainAt && !secret) { rainT = 520; rainAt = 99; sfx.star(); vib([60, 40, 60]); msg("CHUVA DE MOEDAS! 🪙", "#ffe14d", 110); music.tempo = 1.25; }
+    if (rainT > 0) {
+      rainT -= dt;
+      if (Math.random() < 0.34 * dt) dropCoin(P.z + 1500 + Math.random() * 5200, Math.random() * 1.7 - 0.85, 900 + Math.random() * 500, Math.random() < 0.06 ? 1 : 0);
+      if (rainT <= 0 && P.lap < LAPS) music.tempo = 1;
+    }
+    for (const c of dyn) {
+      c.life -= dt;
+      if (c.h > 0) { c.vh -= 0.5 * dt; c.h += c.vh * dt; if (c.h <= 0) { c.h = 0; if (c.vh < -4) { c.vh *= -0.35; c.h = 0.1; } else c.vh = 0; } }
+      const d = c.z - P.z;
+      if (d < -900) c.life = 0;
+      else if (!secret && P.eatenT <= 0 && c.h < 160 && c.h < P.jumpH + 160 && Math.abs(d) < (P.magT > 0 ? 1200 : 230) && Math.abs(c.x - P.x) < (P.magT > 0 ? 9 : 0.3)) { c.life = 0; grabCoin(P, c.k); }
+    }
+    dyn = dyn.filter((c) => c.life > 0);
+    for (const h of hazs) {
+      h.t += dt; if (h.off > 0) h.off -= dt;
+      const x = Math.sin(h.t * h.v) * 0.95; h.dir = x > h.x ? 1 : -1; h.x = x;
+      if (h.off > 0) continue;
+      for (const r of racers) {
+        if (r.eatenT > 0 || r.jumpH > 90 || (r === P && secret) || Math.abs(wrapS(r.z - h.z)) > 130 || Math.abs(r.x - h.x) > 0.27) continue;
+        h.off = 130;
+        if (r.starT > 0) { if (r === P && racing) { sfx.kaboom(); for (let i = 0; i < 8; i++) dropCoin(P.z + 700 + i * 260, clamp(h.x + (Math.random() - 0.5) * 0.9, -0.85, 0.85), 200 + Math.random() * 200); } }
+        else hit(r);
+        break;
       }
     }
   }
@@ -993,6 +1172,7 @@
     if (secret) updateSecret(dt);
     for (const r of racers) if (!(r === player && secret)) pickups(r);
     for (const r of racers) itemLogic(r, dt);
+    updateWorld(dt);
     updateBananas(dt);
     updateShells(dt);
     bumps(dt);
@@ -1036,7 +1216,7 @@
   }
 
   function onPlayerLap(lap) {
-    for (const s of segments) if (s.coin) s.coin.taken = false; // moedas voltam
+    for (const s of segments) for (const c of s.coins) c.taken = false; // moedas voltam
     if (lap === LAPS) {
       msg("ÚLTIMA VOLTA!", "#ffd23f", 110);
       sfx.last();
@@ -1071,6 +1251,8 @@
   function addP(x, y, vx, vy, life, c, s, sq) {
     if (particles.length < 240) particles.push({ x, y, vx, vy, life, max: life, c, s, sq });
   }
+  let trN = 0;
+  function addTr(x, y) { if (particles.length < 240) particles.push({ x, y, vx: (Math.random() - 0.5) * 3, vy: 1.5 + Math.random() * 2.5, life: 44, max: 44, s: Math.min(W, H) * 0.024, tr: trN++ }); }
   const DEBRIS = ["#8d5524", "#a0703c", "#5aa03c", "#3d7a29", "#7cc455", "#6b4a3a"];
   function spawnConfetti(n) {
     const cols = ["#ff5d8f", "#ffd23f", "#4db5ff", "#5cd97a", "#a66cff", "#ff9f43"];
@@ -1081,7 +1263,14 @@
 
   function updateFx(dt) {
     if (state !== "pause" && player && !secret) {
-      const pw = (FOCAL / CAM_DIST) * KW;
+      const pw = (FOCAL / (CAM_DIST + camBack)) * KW, PLAYER_Y = plY || H * 0.85;
+      // a câmera sobe junto no voo, afasta no turbo e inclina na curva
+      const k3 = 1 - Math.pow(0.9, dt);
+      camUp += (player.jumpH * 0.0021 * 0.62 * ROAD_W - camUp) * k3;
+      camBack += ((player.boostT > 0 || player.starT > 0 ? 210 : 0) - camBack) * k3 * 0.8;
+      const sg = segments[idxOf(player.z)];
+      camRoll += ((state === "race" ? clamp(sg.curve * 0.006 + (player.steerX - player.x) * 0.03, -0.035, 0.035) : 0) - camRoll) * k3;
+      if (state === "race" && Cofre && Cofre.trail && player.eatenT <= 0 && player.speed > 20 && Math.random() < 0.55 * dt) addTr(W / 2 + (Math.random() - 0.5) * pw * 0.7, PLAYER_Y - pw * 0.62 * (player.jumpH / 100) - pw * 0.08);
       const lift = pw * 0.62 * (player.jumpH / 100);
       const show = state !== "count";
       if (show && player.driftLvl > 0) {
@@ -1140,10 +1329,12 @@
     if (secret) { drawSecret(); drawHUD(); return; }
     ctx.save();
     if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    if (Math.abs(camRoll) > 0.001) { ctx.translate(W / 2, HOR); ctx.rotate(camRoll); ctx.scale(1.035, 1.035); ctx.translate(-W / 2, -HOR); }
     drawBackground();
     if (!player) { ctx.restore(); return; }
 
-    camZ = player.z - CAM_DIST;
+    const camD = CAM_DIST + camBack, CH = CAM_H + camUp;
+    camZ = player.z - camD;
     camY = elevAt(player.z);
     const base = Math.floor(camZ / SEG_L);
     frac = camZ / SEG_L - base;
@@ -1160,18 +1351,18 @@
       dx += segments[r.si].curve * CURVE_K;
     }
     // a câmera fica centrada no kart da jogadora
-    const pj = CAM_DIST / SEG_L + frac, pi = Math.floor(pj), pt = pj - pi;
+    const pj = camD / SEG_L + frac, pi = Math.floor(pj), pt = pj - pi;
     camX = rows[pi].wx + (rows[pi + 1].wx - rows[pi].wx) * pt + player.x * ROAD_W;
     for (let j = 0; j <= DRAW + 1; j++) {
       const r = rows[j];
       r.F = FOCAL / Math.max(r.z, 30);
       r.x = W / 2 + r.F * (r.wx - camX);
-      r.y = HOR + r.F * (CAM_H + camY - r.wy);
+      r.y = Math.round((HOR + r.F * (CH + camY - r.wy)) * dpr) / dpr;
       r.w = r.F * ROAD_W;
     }
 
     // pista: de perto pra longe, escondendo o que fica atrás dos morros
-    let maxY = H + 10;
+    let maxY = H + 40;
     rows[0].clip = maxY;
     for (let j = 1; j <= DRAW + 1; j++) {
       const n0 = rows[j - 1], f = rows[j];
@@ -1185,7 +1376,7 @@
         tmpRow.y = maxY;
         n = tmpRow;
       }
-      drawSegment(n, f, n0.si);
+      drawSegment(n, f, n0.si, j);
       maxY = f.y;
     }
 
@@ -1199,14 +1390,16 @@
       buckets[j].push({
         d: rel, kind, ref, F,
         x: W / 2 + F * (a.wx + (b.wx - a.wx) * t + nx * ROAD_W - camX),
-        y: HOR + F * (CAM_H + camY - (a.wy + (b.wy - a.wy) * t)),
-        clip: ref === player ? H + 10 : b.clip,
+        y: HOR + F * (CH + camY - (a.wy + (b.wy - a.wy) * t)),
+        clip: ref === player ? H + 999 : b.clip,
       });
     };
-    for (const r of racers) if (r.eatenT <= 0) addObj(r === player ? CAM_DIST : CAM_DIST + wrapS(r.z - player.z), "kart", r, r.x);
-    if (dino && wrapS(dino.z - player.z) > 0) addObj(CAM_DIST + wrapS(dino.z - player.z), "dino", dino, dino.x);
-    for (const b of bananas) addObj(CAM_DIST + wrapS(b.z - player.z), "banana", b, b.x);
-    for (const s of shells) addObj(CAM_DIST + wrapS(s.z - player.z), "shell", s, s.x);
+    for (const r of racers) if (r.eatenT <= 0) addObj(r === player ? camD : camD + wrapS(r.z - player.z), "kart", r, r.x);
+    if (dino && wrapS(dino.z - player.z) > 0) addObj(camD + wrapS(dino.z - player.z), "dino", dino, dino.x);
+    for (const b of bananas) addObj(camD + wrapS(b.z - player.z), "banana", b, b.x);
+    for (const s of shells) addObj(camD + wrapS(s.z - player.z), "shell", s, s.x);
+    for (const h of hazs) if (h.off <= 60) addObj(camD + wrapS(h.z - player.z), "haz", h, h.x);
+    for (const c of dyn) addObj(camD + (c.z - player.z), "dcoin", c, c.x);
 
     // enfeites e objetos: de longe pra perto
     for (let j = DRAW; j >= 1; j--) {
@@ -1224,6 +1417,7 @@
 
     // partículas
     for (const p of particles) {
+      if (p.tr != null) { Cofre.drawTrail(ctx, Cofre.trail, p.x, p.y, p.s, p.life / p.max, p.tr); continue; }
       ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
       ctx.fillStyle = p.c;
       if (p.sq) ctx.fillRect(p.x - p.s, p.y - p.s, p.s * 2, p.s * 2);
@@ -1255,30 +1449,64 @@
   }
   // trapézio na pista entre duas fatias, de a até b (fração da meia-largura)
   function roadQuad(n, f, a, b) {
-    quad(n.x + n.w * a, n.y + 1, n.x + n.w * b, n.y + 1, f.x + f.w * b, f.y, f.x + f.w * a, f.y);
+    // desce um tiquinho seguindo a própria inclinação: sem risquinhos entre as fatias
+    const k = Math.min(1.2, 2.2 / Math.max(0.5, n.y - f.y)), na = n.x + n.w * a, nb = n.x + n.w * b, fa = f.x + f.w * a, fb = f.x + f.w * b;
+    quad(na + (na - fa) * k, n.y + (n.y - f.y) * k, nb + (nb - fb) * k, n.y + (n.y - f.y) * k, fb, f.y, fa, f.y);
   }
 
-  function drawSegment(n, f, si) {
-    const th = T.th;
-    const alt = Math.floor(si / 3) % 2 === 0;
-    ctx.fillStyle = th.grass[alt ? 0 : 1];
-    ctx.fillRect(0, f.y, W, n.y - f.y + 1);
-    ctx.fillStyle = th.rumble[alt ? 0 : 1];
+  // névoa: as cores da pista vão sumindo na cor do horizonte (tabela pronta por pista)
+  const FOGN = 28;
+  let LUT = null;
+  function hx(c) { return c[0] === "#" ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : c.match(/[\d.]+/g).slice(0, 3).map(Number); }
+  function mixc(a, b, k) { return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(",") + ")"; }
+  const GAPC = { rio: ["#2f9fe0", "#5cc0f2", "#8a5a34"], mar: ["#1592c8", "#3fc0e8", "#d8a860"], choco: ["#6a3418", "#8a4a26", "#ff8cc8"], ceu: ["#0c0628", "#1d1250", "#5a48a0"], lava: ["#f2541b", "#ffa52e", "#5a2a20"] };
+  function buildFog() {
+    const th = T.th, fog = hx(th.sky[1]).map((v) => Math.round(v * 0.86 + 255 * 0.14 * (th.stars ? 0.2 : 1)));
+    const ramp = (c, dk) => { const b = hx(c).map((v) => v * (dk || 1)); return Array.from({ length: FOGN }, (_, i) => mixc(b, fog, Math.pow(i / (FOGN - 1), 1.7) * 0.82)); };
+    LUT = { grass: th.grass.map((c) => ramp(c)), verge: th.grass.map((c) => ramp(c, 0.86)), rumble: th.rumble.map((c) => ramp(c)), rshade: th.rumble.map((c) => ramp(c, 0.72)), lane: ramp(th.lane || "#ffffff"), gap: GAPC[T.gap].map((c) => ramp(c)),
+      road: (th.road || ["#5a5a66", "#62626e"]).map((c) => ramp(c)), edge: (th.road || ["#5a5a66", "#62626e"]).map((c) => ramp(c, 0.78)), shine: (th.road || ["#5a5a66", "#62626e"]).map((c) => ramp(c, 1.13)), black: ramp("#151515"), white: ramp("#f5f5f5"), fog };
+  }
+  function drawSegment(n, f, si, j) {
+    const th = T.th, alt = Math.floor(si / 3) % 2 === 0 ? 0 : 1, sg = segments[si];
+    const q = Math.min(FOGN - 1, Math.floor((j / DRAW) * FOGN)), hh = n.y - f.y + 1;
+    if (sg.gap) {
+      // abismo: água, chocolate, lava ou céu aberto lá embaixo
+      ctx.fillStyle = LUT.gap[0][q]; ctx.fillRect(-60, f.y, W + 120, hh);
+      if (sg.gap === FLY || sg.gap === 1) { ctx.fillStyle = LUT.gap[2][q]; ctx.fillRect(-60, f.y, W + 120, Math.max(1, hh * 0.45)); }
+      ctx.fillStyle = LUT.gap[1][q];
+      for (let k = 0; k < 4; k++) { const v = Math.sin(si * 12.9 + k * 78.2) * 43758.5; const x = f.x + ((v - Math.floor(v)) * 8 - 4 + Math.sin(nowMs * 0.0012 + si + k) * 0.25) * f.w, ww = f.w * (0.18 + (k % 3) * 0.1); ctx.fillRect(x, f.y + hh * (0.2 + k * 0.17), ww, Math.max(1, hh * 0.13)); }
+      return;
+    }
+    ctx.fillStyle = LUT.grass[alt][q];
+    ctx.fillRect(-60, f.y, W + 120, hh);
+    if (j < 44) { ctx.fillStyle = LUT.verge[alt][q]; roadQuad(n, f, -1.42, -1.13); roadQuad(n, f, 1.13, 1.42); }
+    ctx.fillStyle = LUT.rumble[alt][q];
     roadQuad(n, f, -1.15, -0.97);
     roadQuad(n, f, 0.97, 1.15);
-    if (th.rainbow) ctx.fillStyle = "hsl(" + ((si * 6) % 360) + ",85%," + (alt ? 62 : 56) + "%)";
-    else ctx.fillStyle = th.road[alt ? 0 : 1];
+    if (j < 34) { ctx.fillStyle = LUT.rshade[alt][q]; roadQuad(n, f, -1.15, -1.1); roadQuad(n, f, 1.1, 1.15); }
+    if (th.rainbow) ctx.fillStyle = "hsl(" + ((si * 6 + Math.floor(nowMs * 0.03)) % 360) + ",88%," + (alt ? 56 : 63) + "%)";
+    else ctx.fillStyle = LUT.road[alt][q];
     roadQuad(n, f, -1, 1);
+    if (!th.rainbow && j < 40) {
+      ctx.fillStyle = LUT.edge[alt][q]; roadQuad(n, f, -1, -0.86); roadQuad(n, f, 0.86, 1);
+      if (j < 26) { ctx.fillStyle = LUT.shine[alt][q]; roadQuad(n, f, -0.3, 0.3); }
+      if (j < 16) { // grãozinhos do asfalto
+        ctx.fillStyle = LUT.edge[alt][q];
+        for (let k = 0; k < 5; k++) { const v = Math.sin(si * 91.7 + k * 37.3) * 9871.3, u = v - Math.floor(v), t = 0.15 + k * 0.17, yy = n.y + (f.y - n.y) * t, ww = n.w + (f.w - n.w) * t, xx = n.x + (f.x - n.x) * t; ctx.fillRect(xx + (u * 1.8 - 0.9) * ww, yy, ww * 0.022, Math.max(1, hh * 0.07)); }
+      }
+    }
     if (si === START || si === START + 1) {
       for (let k = 0; k < 8; k++) {
-        ctx.fillStyle = (k + si) % 2 ? "#151515" : "#f5f5f5";
+        ctx.fillStyle = ((k + si) % 2 ? LUT.black : LUT.white)[q];
         roadQuad(n, f, -1 + k * 0.25, -1 + (k + 1) * 0.25);
       }
-    } else if (alt) {
-      ctx.fillStyle = th.rainbow ? "rgba(255,255,255,0.75)" : th.lane;
-      roadQuad(n, f, -0.35, -0.33);
-      roadQuad(n, f, 0.33, 0.35);
+    } else {
+      ctx.fillStyle = th.rainbow ? "rgba(255,255,255,0.75)" : LUT.lane[q];
+      if (j < 50) { roadQuad(n, f, -0.95, -0.925); roadQuad(n, f, 0.925, 0.95); }
+      if (!alt) { roadQuad(n, f, -0.35, -0.325); roadQuad(n, f, 0.325, 0.35); }
     }
+    // chegando no abismo: listras de aviso
+    if (!sg.fly && segments[(si + 6) % N].fly || segments[(si + 3) % N].fly) { ctx.fillStyle = "rgba(255,225,77,0.55)"; roadQuad(n, f, -0.9, 0.9); }
   }
 
   function withClip(clip, yb, fn) {
@@ -1286,7 +1514,7 @@
     if (clip <= 0) return;
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, W, clip);
+    ctx.rect(-60, -60, W + 120, clip + 60);
     ctx.clip();
     fn();
     ctx.restore();
@@ -1295,7 +1523,10 @@
   function drawRow(r, next) {
     const seg = segments[r.si];
     withClip(r.clip, r.y, () => {
+      const far = r.si, fade = clamp((DRAW * SEG_L - r.z) / (9 * SEG_L), 0, 1);
+      if (seg.tuft && r.F * ROAD_W > 14) Cenario.deco(ctx, "t:" + T.tuft, r.x + r.F * seg.tuft.off * ROAD_W, r.y, r.F * seg.tuft.s * 1.6 * ROAD_W, far & 1);
       if (seg.ramp) drawRamp(r, next);
+      if (seg.fly) { drawRamp(r, next, true); }
       if (seg.boost) drawBoostPad(r, seg.boost.off);
       if (r.si === START) drawFinishBanner(r);
       if (seg.bombs) {
@@ -1314,11 +1545,12 @@
       }
       if (seg.sign) drawSign(r, seg.sign);
       if (seg.secret) drawEntrance(r, seg.secret);
-      for (const sp of seg.sprites) drawEmo(sp.e, r.x + r.F * sp.off * ROAD_W, r.y, r.F * sp.s * ROAD_W);
-      if (seg.coin && !seg.coin.taken) {
-        const lift = seg.coin.air ? 0.45 * ROAD_W : 0.06 * ROAD_W;
-        drawCoin(r.x + r.F * seg.coin.off * ROAD_W, r.y - r.F * lift, r.F * 0.17 * ROAD_W, r.si);
+      if (seg.sprites.length) {
+        if (fade < 1) ctx.globalAlpha = fade;
+        for (const sp of seg.sprites) { const x = r.x + r.F * sp.off * ROAD_W, z = r.F * sp.s * 1.12 * ROAD_W; if (x > -z && x < W + z && !Cenario.deco(ctx, sp.e, x, r.y + z * 0.03, z, far & 1)) { shadow(x, r.y, z * 0.3); drawEmo(sp.e, x, r.y, z); } }
+        ctx.globalAlpha = 1;
       }
+      for (const c of seg.coins) if (!c.taken) drawCoinAt(r.x + r.F * c.off * ROAD_W, r.y, r.F, c.h, c.k, r.si);
       if (seg.boxes) {
         for (const b of seg.boxes) if (b.t <= 0) drawBox(r.x + r.F * b.off * ROAD_W, r.y, r.F * 0.22 * ROAD_W, b.off * 3 + r.si);
       }
@@ -1329,6 +1561,7 @@
     withClip(o.clip, o.y, () => {
       if (o.kind === "kart") {
         const w = o.F * KW;
+        if (o.ref === player) { plX = o.x; plY = o.y; }
         drawKart(o.x, o.y, w, o.ref, w * 0.62 * (o.ref.jumpH / 100));
       } else if (o.kind === "dino") {
         const D = o.ref, sz = Math.min(o.F * 2.6 * KW, H * 0.9);
@@ -1339,6 +1572,10 @@
         ctx.restore();
         drawRexSide(o.x, o.y - bob, sz * 0.75, D.step * 0.004, o.x < W / 2 ? 1 : -1);
         if (D.anim > 0) drawEmo("💥", o.x - sz * 0.25, o.y - sz * 0.6, sz * 0.35);
+      } else if (o.kind === "dcoin") {
+        drawCoinAt(o.x, o.y, o.F, o.ref.h, o.ref.k, o.ref.x * 9);
+      } else if (o.kind === "haz") {
+        Cenario.haz(ctx, T.haz, o.x, o.y, o.F * 0.42 * ROAD_W, o.ref.t, o.ref.dir);
       } else if (o.kind === "banana") {
         const s = o.F * 0.2 * ROAD_W;
         shadow(o.x, o.y, s * 0.4);
@@ -1376,7 +1613,25 @@
     ctx.closePath();
   }
 
-  function drawRamp(n, f) {
+  // moeda na pista: sombra, giro, brilho; k = 1 moedona, 2 ovo dourado. h na mesma medida do pulo
+  function drawCoinAt(x, y, F, h, k, ph) {
+    const s = F * (k ? 0.3 : 0.17) * ROAD_W; if (s < 2) return;
+    const cy = y - F * 0.0021 * h * ROAD_W - s * 0.62 - (k ? Math.sin(nowMs * 0.005 + ph) * s * 0.08 : 0);
+    if (s > 6 && h < 60) shadow(x, y, s * 0.36);
+    if (k) { const g = 0.35 + 0.2 * Math.sin(nowMs * 0.008); ctx.fillStyle = "rgba(255,230,110," + g.toFixed(2) + ")"; circle(x, cy, s * 0.78); }
+    if (k === 2) { ctx.save(); ctx.translate(x, cy); ctx.rotate(Math.sin(nowMs * 0.006 + ph) * 0.15); const g = ctx.createLinearGradient(-s * 0.3, -s * 0.5, s * 0.3, s * 0.5); g.addColorStop(0, "#fff9c8"); g.addColorStop(0.5, "#ffcf3a"); g.addColorStop(1, "#c98200"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, -s * 0.56); ctx.bezierCurveTo(s * 0.32, -s * 0.5, s * 0.46, s * 0.44, 0, s * 0.46); ctx.bezierCurveTo(-s * 0.46, s * 0.44, -s * 0.32, -s * 0.5, 0, -s * 0.56); ctx.fill(); ctx.fillStyle = "rgba(160,90,0,0.45)"; for (const [a, b, c] of [[-0.12, -0.12, 0.08], [0.12, 0.08, 0.1], [-0.1, 0.22, 0.07]]) circle(a * s, b * s, c * s); ctx.restore(); }
+    else Cofre.drawCoin(ctx, x, cy, s * 0.5, nowMs * 0.0008 + ph * 0.09);
+    if (s > 16 && (nowMs * 0.001 + ph * 0.37) % 1.9 < 0.22) { ctx.fillStyle = "#ffffff"; sparkle(x + s * 0.2, cy - s * 0.24, s * 0.26, 0); }
+  }
+
+  function drawRamp(n, f, big) {
+    if (big) {
+      // rampa de decolagem: arco com asa e luzes
+      const top = n.F * 1.15 * ROAD_W, w = n.w * 1.16, cols = ["#ff5d8f", "#ffd23f", "#4db5ff"];
+      for (const sd of [-1, 1]) { const g = ctx.createLinearGradient(n.x + sd * w - n.w * 0.06, 0, n.x + sd * w + n.w * 0.06, 0); g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#8f9cc4"); ctx.fillStyle = g; ctx.fillRect(n.x + sd * w - n.w * 0.055, n.y - top, n.w * 0.11, top); }
+      cols.forEach((c, i) => { ctx.strokeStyle = c; ctx.lineWidth = n.w * 0.075; ctx.beginPath(); ctx.ellipse(n.x, n.y - top, w - i * n.w * 0.075, top * 0.42 - i * n.w * 0.075, 0, Math.PI, Math.PI * 2); ctx.stroke(); });
+      if (n.w > 24) outlined("VOE!", n.x, n.y - top * 1.17, n.w * 0.3, "#ffffff", "#2b1d4a");
+    }
     const lift = f.F * 0.28 * ROAD_W;
     for (let k = 0; k < 6; k++) {
       const a = -1 + k / 3, b = a + 1 / 3;
@@ -1416,17 +1671,7 @@
     drawEmo("🎈", left + total - bw / 2, by + bh * 0.2, bs);
   }
 
-  function drawCoin(x, y, s, ph) {
-    if (s < 2) return;
-    const sx = Math.max(0.18, Math.abs(Math.cos(nowMs * 0.005 + ph)));
-    ctx.fillStyle = "#d99a00";
-    ctx.beginPath(); ctx.ellipse(x, y - s / 2, (s / 2) * sx, s / 2, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = "#ffd94a";
-    ctx.beginPath(); ctx.ellipse(x, y - s / 2, (s / 2) * sx * 0.72, (s / 2) * 0.72, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = "#fff6c4";
-    ctx.fillRect(x - s * 0.05 * sx, y - s * 0.78, s * 0.1 * sx, s * 0.56);
-  }
-
+  function drawCoin(x, y, s, ph) { Cofre.drawCoin(ctx, x, y - s / 2, s / 2, nowMs * 0.0008 + ph); }
   function drawBox(x, y, s, ph) {
     if (s < 3) return;
     const bob = Math.sin(nowMs * 0.004 + ph) * s * 0.08;
@@ -1471,9 +1716,9 @@
 
   // cabecinha vista de costas (a gente vê os karts por trás!)
   function drawDriverBack(r, w, h) {
-    const b = r.ch.back, R = w * 0.25, hy = -h * 1.18;
+    const b = r.ch.back, R = w * 0.27, hy = -h * 1.34;
     ctx.fillStyle = r.dark;
-    roundRect(-w * 0.24, -h * 1.0, w * 0.48, h * 0.4, w * 0.12);
+    roundRect(-w * 0.22, -h * 1.12, w * 0.44, h * 0.5, w * 0.1);
     ctx.fill();
     const tri = (sd, col, k) => {
       ctx.fillStyle = col;
@@ -1509,19 +1754,21 @@
     // cabeça
     ctx.fillStyle = b.c;
     circle(0, hy, b.type === "turtle" ? R * 0.85 : R);
-    ctx.fillStyle = "rgba(255,255,255,0.25)";
-    ctx.beginPath(); ctx.ellipse(-R * 0.35, hy - R * 0.4, R * 0.25, R * 0.15, -0.5, 0, 7); ctx.fill();
+    if (b.type !== "girl") shadeBall(0, hy, b.type === "turtle" ? R * 0.85 : R);
     if (b.type === "girl") {
-      // maria-chiquinha com lacinhos
+      // maria-chiquinha com lacinhos, balançando na curva
+      const sw = clamp((r.steerX - r.x) * -0.5, -0.4, 0.4) + Math.sin(nowMs * 0.012) * 0.05;
       for (const sd of [-1, 1]) {
-        ctx.fillStyle = b.c;
-        circle(sd * R * 1.05, hy + R * 0.2, R * 0.42);
-        ctx.fillStyle = "#ff5d8f";
-        circle(sd * R * 0.78, hy - R * 0.05, R * 0.17);
+        ctx.save(); ctx.translate(sd * R * 0.72, hy - R * 0.5); ctx.rotate(-sd * 1.05 + sw);
+        ctx.fillStyle = "#6e4526"; ctx.beginPath(); ctx.ellipse(0, R * 0.68, R * 0.34, R * 0.62, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = "rgba(255,220,170,0.28)"; ctx.beginPath(); ctx.ellipse(-sd * R * 0.1, R * 0.6, R * 0.07, R * 0.32, 0, 0, 7); ctx.fill(); ctx.restore();
       }
-      ctx.strokeStyle = "rgba(0,0,0,0.25)";
-      ctx.lineWidth = Math.max(1, R * 0.06);
-      ctx.beginPath(); ctx.moveTo(0, hy - R); ctx.lineTo(0, hy + R * 0.3); ctx.stroke();
+      ctx.fillStyle = "#7a4d2b"; circle(0, hy, R); shadeBall(0, hy, R);
+      ctx.strokeStyle = "rgba(60,30,10,0.45)"; ctx.lineWidth = Math.max(1, R * 0.05);
+      ctx.beginPath(); ctx.moveTo(0, hy - R); ctx.lineTo(0, hy + R * 0.7); ctx.stroke();
+      for (const sd of [-1, 1]) { // lacinho
+        const lx = sd * R * 0.8, ly = hy - R * 0.52; ctx.fillStyle = "#ff5d8f"; quad(lx, ly, lx - R * 0.34, ly - R * 0.26, lx - R * 0.34, ly + R * 0.22, lx, ly); quad(lx, ly, lx + R * 0.34, ly - R * 0.26, lx + R * 0.34, ly + R * 0.22, lx, ly); ctx.fillStyle = "#c9315f"; circle(lx, ly, R * 0.1);
+      }
     } else if (b.type === "dog") {
       ctx.fillStyle = b.ear;
       for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * R * 0.92, hy + R * 0.1, R * 0.28, R * 0.6, -sd * 0.3, 0, 7); ctx.fill(); }
@@ -1544,176 +1791,215 @@
     ctx.fill();
   }
 
+  // carroceria pronta por cor (luz em cima, sombra embaixo), carimbada em cada kart
+  const bodyCache = new Map();
+  function kartBody(col, dark) {
+    const key = col + dark; let c = bodyCache.get(key); if (c) return c;
+    c = document.createElement("canvas"); c.width = 320; c.height = 240;
+    const o = ctx; ctx = c.getContext("2d"); ctx.translate(160, 220); ctx.scale(240, 240);   // 1 = largura do kart
+    const H1 = 0.62, G = (y0, y1, ...cs) => { const g = ctx.createLinearGradient(0, y0, 0, y1); cs.forEach((v, i) => g.addColorStop(i / (cs.length - 1), v)); return g; };
+    const lt = (cc, k) => { const v = cc[0] === "#" ? [1, 3, 5].map((i) => parseInt(cc.slice(i, i + 2), 16)) : null; return v ? "rgb(" + v.map((n) => Math.round(n + (255 - n) * k)).join(",") + ")" : cc; };
+    // eixo e fundo
+    ctx.fillStyle = "#2a2a36"; roundRect(-0.46, -H1 * 0.36, 0.92, H1 * 0.26, 0.05); ctx.fill();
+    // laterais bojudas
+    for (const d of [-1, 1]) { ctx.fillStyle = G(-H1 * 0.74, -H1 * 0.2, lt(col, 0.3), col, dark); ctx.beginPath(); ctx.ellipse(d * 0.3, -H1 * 0.44, 0.15, H1 * 0.27, 0, 0, 7); ctx.fill(); }
+    // corpo
+    ctx.fillStyle = G(-H1 * 0.86, -H1 * 0.18, lt(col, 0.45), col, col, dark);
+    ctx.beginPath(); ctx.moveTo(-0.3, -H1 * 0.84); ctx.quadraticCurveTo(0, -H1 * 0.94, 0.3, -H1 * 0.84); ctx.quadraticCurveTo(0.43, -H1 * 0.6, 0.41, -H1 * 0.2); ctx.lineTo(-0.41, -H1 * 0.2); ctx.quadraticCurveTo(-0.43, -H1 * 0.6, -0.3, -H1 * 0.84); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.beginPath(); ctx.ellipse(-0.1, -H1 * 0.79, 0.17, H1 * 0.045, -0.06, 0, 7); ctx.fill();
+    // motorzinho cromado
+    ctx.fillStyle = "#33343f"; roundRect(-0.17, -H1 * 0.42, 0.34, H1 * 0.2, 0.03); ctx.fill();
+    ctx.fillStyle = "#565a6c"; for (let i = 0; i < 4; i++) ctx.fillRect(-0.15, -H1 * (0.39 - i * 0.045), 0.3, H1 * 0.018);
+    // aerofólio
+    ctx.fillStyle = dark; for (const d of [-1, 1]) ctx.fillRect(d * 0.24 - 0.02, -H1 * 1.0, 0.04, H1 * 0.24);
+    ctx.fillStyle = G(-H1 * 1.1, -H1 * 0.95, lt(col, 0.5), col, dark); roundRect(-0.45, -H1 * 1.09, 0.9, H1 * 0.14, 0.035); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fillRect(-0.06, -H1 * 1.085, 0.045, H1 * 0.13); ctx.fillRect(0.015, -H1 * 1.085, 0.045, H1 * 0.13);
+    ctx.fillStyle = dark; for (const d of [-1, 1]) { roundRect(d * 0.45 - 0.025, -H1 * 1.17, 0.05, H1 * 0.27, 0.02); ctx.fill(); }
+    // para-choque, lanternas e escapamentos
+    ctx.fillStyle = G(-H1 * 0.27, -H1 * 0.1, "#f4f6fb", "#a9b0c4", "#6c7288"); roundRect(-0.36, -H1 * 0.26, 0.72, H1 * 0.13, 0.04); ctx.fill();
+    for (const d of [-1, 1]) {
+      const k = ctx.createRadialGradient(d * 0.32, -H1 * 0.5, 0, d * 0.32, -H1 * 0.5, 0.075); k.addColorStop(0, "#fff0e0"); k.addColorStop(0.35, "#ff4a3a"); k.addColorStop(1, "rgba(180,0,20,0.9)"); ctx.fillStyle = k; roundRect(d * 0.32 - 0.05, -H1 * 0.56, 0.1, H1 * 0.12, 0.03); ctx.fill();
+      ctx.fillStyle = "#d5d9e6"; circle(d * 0.2, -H1 * 0.15, 0.062); ctx.fillStyle = "#1c1c24"; circle(d * 0.2, -H1 * 0.15, 0.042);
+    }
+    ctx.fillStyle = "#ffffff"; circle(0, -H1 * 0.62, 0.105); ctx.fillStyle = dark; ctx.globalAlpha = 0.35; ctx.lineWidth = 0.015; ctx.strokeStyle = dark; ctx.beginPath(); ctx.arc(0, -H1 * 0.62, 0.105, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx = o; if (bodyCache.size > 60) bodyCache.clear(); bodyCache.set(key, c); return c;
+  }
+  // sombreado redondo por cima da cabeça (dá volume)
+  let headShade = null;
+  function shadeBall(x, y, R) {
+    if (!headShade) { headShade = document.createElement("canvas"); headShade.width = headShade.height = 96; const g = headShade.getContext("2d"), k = g.createRadialGradient(34, 30, 4, 48, 48, 48); k.addColorStop(0, "rgba(255,255,255,0.45)"); k.addColorStop(0.35, "rgba(255,255,255,0)"); k.addColorStop(0.72, "rgba(0,0,30,0)"); k.addColorStop(1, "rgba(0,0,30,0.34)"); g.fillStyle = k; g.beginPath(); g.arc(48, 48, 48, 0, 7); g.fill(); }
+    ctx.drawImage(headShade, x - R, y - R, R * 2, R * 2);
+  }
+  function wing(w, h, r) {
+    // asa-delta colorida em cima do kart
+    const y = -h * 2.6, sp = w * 1.35, f = Math.sin(nowMs * 0.006) * w * 0.02, cols = ["#ff5d8f", "#ffd23f", "#ffffff", "#4db5ff", "#a66cff"];
+    ctx.strokeStyle = "#4a4658"; ctx.lineWidth = Math.max(1, w * 0.025); ctx.beginPath(); ctx.moveTo(-w * 0.28, -h * 0.8); ctx.lineTo(-w * 0.1, y); ctx.moveTo(w * 0.28, -h * 0.8); ctx.lineTo(w * 0.1, y); ctx.stroke();
+    for (const d of [-1, 1]) for (let i = 0; i < 5; i++) { const a = i / 5, b = (i + 1) / 5, yy = (t) => y - w * 0.3 + t * t * w * 0.3 + (t > 0.6 ? f * d : 0), lo = (t) => yy(t) + w * (0.34 - t * 0.24); ctx.fillStyle = r === player ? cols[i] : i % 2 ? r.dark : r.body; quad(d * a * sp, yy(a), d * b * sp, yy(b), d * b * sp, lo(b), d * a * sp, lo(a)); }
+    ctx.fillStyle = "rgba(255,255,255,0.28)"; quad(-sp, y - w * 0.02, 0, y - w * 0.3, sp, y - w * 0.02, 0, y - w * 0.2);
+  }
+
+  function drawPilot(r, w, h, front) {
+    if (front) {
+      if (r.isPlayer && r.ch.back.type === "girl") { ctx.save(); ctx.translate(0, -h * 1.24); ctx.scale(w * 0.27, w * 0.27); Cofre.laraHead(ctx, ""); ctx.restore(); }
+      else drawEmo(r.e, 0, -h * 0.64, w * 0.62); // virado para a câmera (festa)
+    } else drawDriverBack(r, w, h);
+    if (r.isPlayer && Cofre.hat) { ctx.save(); ctx.translate(0, front ? -h * 1.24 : -h * 1.34); ctx.scale(w * 0.27, w * 0.27); Cofre.drawHat(ctx, Cofre.hat, 0.1, nowMs * 0.001); ctx.restore(); }
+  }
   function drawKart(x, y, w, r, lift, front) {
     if (w < 3) return;
     if (r.smallT > 0) w *= 0.55;
-    const h = w * 0.62;
-    ctx.fillStyle = "rgba(0,0,0,0.28)";
-    ctx.beginPath();
-    ctx.ellipse(x, y, w * 0.56 * (lift > 0 ? 0.75 : 1), w * 0.11, 0, 0, 7);
-    ctx.fill();
+    const h = w * 0.62, sk = clamp(1 - lift / (w * 4), 0.35, 1);
+    if (!fl) { ctx.fillStyle = "rgba(0,0,0," + 0.3 * sk + ")"; ctx.beginPath(); ctx.ellipse(x, y, w * 0.6 * sk, w * 0.12 * sk, 0, 0, 7); ctx.fill(); }
 
     ctx.save();
     ctx.translate(x, y - lift);
     let rot = 0;
     if (r.spinT > 0) rot = r.spinT * 0.3;
     else if (r.driftT > 25) rot = r.driftDir * 0.09 + Math.sin(nowMs * 0.04) * 0.015;
-    else if (r.isPlayer) rot = clamp((r.steerX - r.x) * 0.3, -0.14, 0.14);
-    if (r.jumpH > 0) rot += r.trickA;
+    else if (r.isPlayer) rot = clamp((r.steerX - r.x) * (r.glide ? 0.6 : 0.3), r.glide ? -0.3 : -0.14, r.glide ? 0.3 : 0.14);
+    if (r.jumpH > 0 && !r.glide) rot += r.trickA;
     ctx.rotate(rot);
-    const star = r.starT > 0;
-    const body = star ? "hsl(" + Math.floor((nowMs * 0.5) % 360) + ",95%,62%)" : r.body;
-    const dark = star ? "hsl(" + Math.floor((nowMs * 0.5 + 50) % 360) + ",90%,45%)" : r.dark;
+    const star = r.starT > 0, q = Math.floor(nowMs / 60) % 12;
+    const body = star ? "hsl(" + q * 30 + ",95%,62%)" : r.body, dark = star ? "hsl(" + (q * 30 + 50) + ",90%,45%)" : r.dark;
+    if (r.glide) wing(w, h, r);
 
     // antena com bandeirinha
-    ctx.strokeStyle = "#333";
-    ctx.lineWidth = Math.max(1, w * 0.02);
-    ctx.beginPath();
-    ctx.moveTo(w * 0.3, -h * 0.75);
-    ctx.lineTo(w * 0.36, -h * 1.55);
-    ctx.stroke();
-    ctx.fillStyle = dark;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.36, -h * 1.55);
-    ctx.lineTo(w * 0.58, -h * (1.46 + Math.sin(nowMs * 0.015 + r.z * 0.001) * 0.04));
-    ctx.lineTo(w * 0.36, -h * 1.33);
-    ctx.closePath();
-    ctx.fill();
+    ctx.strokeStyle = "#4a4658"; ctx.lineWidth = Math.max(1, w * 0.018);
+    ctx.beginPath(); ctx.moveTo(w * 0.33, -h * 0.75); ctx.lineTo(w * 0.4, -h * 1.62); ctx.stroke();
+    ctx.fillStyle = dark; ctx.beginPath(); ctx.moveTo(w * 0.4, -h * 1.62); const fw = Math.sin(nowMs * 0.015 + r.z * 0.001) * 0.05;
+    ctx.quadraticCurveTo(w * 0.5, -h * (1.66 + fw), w * 0.62, -h * (1.52 + fw)); ctx.quadraticCurveTo(w * 0.5, -h * (1.45 + fw), w * 0.4, -h * 1.4); ctx.closePath(); ctx.fill();
 
-    // piloto (o corpo do kart cobre a parte de baixo: parece sentado)
-    if (front) drawEmo(r.e, 0, -h * 0.64, w * 0.62); // virado para a câmera (festa)
-    else drawDriverBack(r, w, h);
+    // piloto (de costas o corpo do kart cobre a parte de baixo; na festa ele vira para a câmera)
+    if (!front) drawPilot(r, w, h, false);
 
-    // pneus traseiros
-    ctx.fillStyle = "#24242a";
-    roundRect(-w * 0.6, -h * 0.5, w * 0.24, h * 0.52, w * 0.07); ctx.fill();
-    roundRect(w * 0.36, -h * 0.5, w * 0.24, h * 0.52, w * 0.07); ctx.fill();
-    ctx.fillStyle = "#3d3d46";
+    // pneus traseiros com relevo girando
     const tp = (r.z * 0.004) % 1;
-    for (let i = 0; i < 3; i++) {
-      const yy = -h * 0.47 + h * 0.42 * ((i / 3 + tp / 3) % 1);
-      ctx.fillRect(-w * 0.57, yy, w * 0.18, h * 0.05);
-      ctx.fillRect(w * 0.39, yy, w * 0.18, h * 0.05);
+    for (const d of [-1, 1]) {
+      const tx = d * w * 0.48, tw = w * 0.25;
+      ctx.fillStyle = "#1d1d25"; roundRect(tx - tw / 2, -h * 0.54, tw, h * 0.57, w * 0.075); ctx.fill();
+      ctx.fillStyle = "#3a3a47"; roundRect(tx - tw * 0.36, -h * 0.53, tw * 0.72, h * 0.55, w * 0.05); ctx.fill();
+      ctx.fillStyle = "#1d1d25"; for (let i = 0; i < 4; i++) { const yy = -h * 0.5 + h * 0.5 * ((i / 4 + tp / 4) % 1); ctx.fillRect(tx - tw * 0.36, yy, tw * 0.72, h * 0.045); }
+      ctx.fillStyle = "rgba(255,255,255,0.14)"; roundRect(tx - tw * 0.36, -h * 0.53, tw * 0.22, h * 0.55, w * 0.03); ctx.fill();
     }
-    // corpo
-    ctx.fillStyle = body;
-    roundRect(-w * 0.42, -h * 0.82, w * 0.84, h * 0.62, w * 0.14); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,0.3)";
-    roundRect(-w * 0.34, -h * 0.78, w * 0.68, h * 0.13, w * 0.06); ctx.fill();
-    // para-choque e escapamentos
-    ctx.fillStyle = dark;
-    roundRect(-w * 0.4, -h * 0.34, w * 0.8, h * 0.2, w * 0.07); ctx.fill();
-    ctx.fillStyle = "#a3a9b1";
-    circle(-w * 0.2, -h * 0.17, w * 0.06);
-    circle(w * 0.2, -h * 0.17, w * 0.06);
-    ctx.fillStyle = "#2a2a2a";
-    circle(-w * 0.2, -h * 0.17, w * 0.035);
-    circle(w * 0.2, -h * 0.17, w * 0.035);
-    // emblema
-    ctx.fillStyle = "#ffffff";
-    circle(0, -h * 0.55, w * 0.1);
-    drawEmo(r.e, 0, -h * 0.43, w * 0.15);
+    ctx.drawImage(kartBody(body, dark), -w * 160 / 240, -w * 220 / 240, w * 320 / 240, w * 240 / 240);
+    drawEmo(r.e, 0, -h * 0.5, w * 0.16);
+    if (front) drawPilot(r, w, h, true);
 
     // fogo do turbo
     if (r.boostT > 0) {
+      ctx.globalCompositeOperation = "lighter";
       for (const sd of [-1, 1]) {
-        const len = h * (0.35 + Math.random() * 0.3);
-        ctx.fillStyle = "#ff6a00";
-        flame(sd * w * 0.2, -h * 0.14, len, w * 0.08);
-        ctx.fillStyle = "#ffe14d";
-        flame(sd * w * 0.2, -h * 0.14, len * 0.6, w * 0.045);
+        const len = h * (0.45 + Math.random() * 0.35);
+        ctx.fillStyle = "rgba(255,90,20,0.8)"; flame(sd * w * 0.2, -h * 0.14, len, w * 0.09);
+        ctx.fillStyle = "rgba(255,200,70,0.95)"; flame(sd * w * 0.2, -h * 0.14, len * 0.62, w * 0.055);
+        ctx.fillStyle = "#ffffff"; flame(sd * w * 0.2, -h * 0.14, len * 0.3, w * 0.03);
       }
+      ctx.globalCompositeOperation = "source-over";
     }
     // faíscas do mini-turbo
     if (r.driftLvl > 0) {
-      ctx.fillStyle = DRIFT_COLORS[r.driftLvl];
+      ctx.fillStyle = DRIFT_COLORS[r.driftLvl]; ctx.globalCompositeOperation = "lighter";
       for (const sd of [-1, 1]) {
-        for (let i = 0; i < 3; i++) circle(sd * w * (0.44 + Math.random() * 0.14), -Math.random() * h * 0.18, w * (0.025 + Math.random() * 0.03));
+        ctx.globalAlpha = 0.45; circle(sd * w * 0.5, -h * 0.06, w * 0.14); ctx.globalAlpha = 1;
+        for (let i = 0; i < 4; i++) sparkle(sd * w * (0.44 + Math.random() * 0.2), -Math.random() * h * 0.24, w * (0.04 + Math.random() * 0.05), Math.random() * 3);
       }
+      ctx.globalCompositeOperation = "source-over";
     }
     ctx.restore();
 
+    if (r.magT > 0 && (r.magT > 100 || Math.floor(nowMs / 120) % 2)) { ctx.strokeStyle = "rgba(255,120,150,0.8)"; ctx.lineWidth = Math.max(2, w * 0.03); for (let i = 0; i < 2; i++) { ctx.globalAlpha = 1 - ((nowMs * 0.0016 + i / 2) % 1); ctx.beginPath(); ctx.ellipse(x, y - lift - h * 0.5, w * (0.6 + ((nowMs * 0.0016 + i / 2) % 1) * 0.7), w * (0.5 + ((nowMs * 0.0016 + i / 2) % 1) * 0.5), 0, 0, 7); ctx.stroke(); } ctx.globalAlpha = 1; drawEmo("🧲", x, y - lift - h * 1.9, w * 0.32); }
     if (r.spinT > 0) drawEmo("💫", x, y - lift - h * 1.3, w * 0.42);
     if (star) {
       const k = (nowMs % 500) / 500;
-      drawEmo("✨", x - w * 0.62, y - lift - h * (0.6 + k * 0.6), w * 0.3);
-      drawEmo("✨", x + w * 0.62, y - lift - h * (1.2 - k * 0.6), w * 0.3);
+      ctx.fillStyle = "#fff6b0"; for (let i = 0; i < 5; i++) { const a = nowMs * 0.004 + i * 1.256; sparkle(x + Math.cos(a) * w * 0.72, y - lift - h * 0.8 + Math.sin(a) * h * 0.9, w * (0.07 + 0.05 * Math.abs(Math.sin(k * 3 + i))), a); }
     }
   }
 
-  function hillLayer(color, wl, amp, par, peaks) {
-    const off = (((hillOff * par) % wl) + wl) % wl;
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(-2 * wl + off, HOR + 2);
-    for (let x = -2 * wl + off; x < W + wl; x += wl) {
-      if (peaks) { ctx.lineTo(x + wl * 0.5, HOR - amp * 2); ctx.lineTo(x + wl, HOR + 2); }
-      else ctx.quadraticCurveTo(x + wl / 2, HOR - amp * 2, x + wl, HOR + 2);
-    }
-    ctx.lineTo(W + 60, HOR + 40);
-    ctx.lineTo(-60, HOR + 40);
-    ctx.closePath();
-    ctx.fill();
+  /* ---------------- Fundo: céu, serras e morros feitos uma vez por pista ---------------- */
+  let BG = null;
+  function layer(w, h, fn) { const c = document.createElement("canvas"), k = Math.min(dpr, 1.5); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k); const o = ctx; ctx = c.getContext("2d"); ctx.scale(k, k); try { fn(); } finally { ctx = o; } return c; }
+  const vary = (i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  function buildBG() {
+    const th = T.th, u = Math.min(W, H), fog = LUT.fog, F = "rgb(" + fog.join(",") + ")", SW = Math.ceil(Math.max(W * 1.35, 520));
+    const rgb = (c, k, a) => { const v = hx(c); return "rgba(" + v.map((x) => Math.round(clamp(k > 0 ? x + (255 - x) * k : x * (1 + k), 0, 255))).join(",") + "," + (a == null ? 1 : a) + ")"; };
+    // céu
+    const sky = layer(W + 120, HOR + 40, () => {
+      ctx.translate(60, 30);
+      const g = ctx.createLinearGradient(0, -30, 0, HOR); g.addColorStop(0, rgb(th.sky[0], -0.12)); g.addColorStop(0.5, mixc(hx(th.sky[0]), hx(th.sky[1]), 0.45)); g.addColorStop(1, th.sky[1]);
+      ctx.fillStyle = g; ctx.fillRect(-60, -30, W + 120, HOR + 70);
+      if (th.stars) {
+        ctx.globalCompositeOperation = "lighter";
+        const cs = ["rgba(150,60,220,", "rgba(60,90,230,", "rgba(230,70,160,", "rgba(40,170,200,"];
+        for (let i = 0; i < 9; i++) { const x = vary(i * 3) * W, y = vary(i * 7) * HOR * 0.9, r = u * (0.22 + vary(i) * 0.3), n = ctx.createRadialGradient(x, y, 0, x, y, r); n.addColorStop(0, cs[i % 4] + "0.24)"); n.addColorStop(1, cs[i % 4] + "0)"); ctx.fillStyle = n; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+        ctx.globalCompositeOperation = "source-over";
+      }
+      if (th.sun) {
+        const x = W * 0.8, y = HOR * 0.3, k = ctx.createRadialGradient(x, y, 0, x, y, u * 0.55); k.addColorStop(0, "rgba(255,250,205,0.95)"); k.addColorStop(0.14, "rgba(255,245,190,0.6)"); k.addColorStop(1, "rgba(255,240,190,0)");
+        ctx.fillStyle = k; ctx.fillRect(-60, -30, W + 120, HOR + 70);
+        ctx.fillStyle = "rgba(255,252,225,0.1)"; for (let i = 0; i < 14; i++) { const a = i * 0.449 + 0.2; quad(x, y, x + Math.cos(a) * W * 1.3, y + Math.sin(a) * W * 1.3, x + Math.cos(a + 0.13) * W * 1.3, y + Math.sin(a + 0.13) * W * 1.3, x, y); }
+        ctx.fillStyle = "#fffdf0"; circle(x, y, u * 0.062);
+      }
+      if (th.moon) { drawPlanet("moon", W * 0.8, HOR * 0.3, u * 0.075); drawPlanet("saturn", W * 0.2, HOR * 0.28, u * 0.05); }
+      if (th.planet) { const x = W * 0.24, y = HOR * 0.42, R = u * (th.planetR || 0.12), k = ctx.createRadialGradient(x, y, R * 0.9, x, y, R * 1.7); k.addColorStop(0, "rgba(170,210,255,0.45)"); k.addColorStop(1, "rgba(170,210,255,0)"); ctx.fillStyle = k; circle(x, y, R * 1.7); drawPlanet(th.planet, x, y, R); }
+      if (T.song === 0 && !T.space) { ctx.lineWidth = u * 0.016; ["#ff7a7a", "#ffb45e", "#ffe777", "#8fe58f", "#7cc4ff", "#c09aff"].forEach((c, k) => { ctx.strokeStyle = c; ctx.globalAlpha = 0.38; ctx.beginPath(); ctx.arc(W * 0.3, HOR * 1.02, u * (0.5 - k * 0.016), Math.PI, Math.PI * 2); ctx.stroke(); }); ctx.globalAlpha = 1; }
+      const mist = ctx.createLinearGradient(0, HOR * 0.55, 0, HOR); mist.addColorStop(0, "rgba(" + fog.join(",") + ",0)"); mist.addColorStop(1, "rgba(" + fog.join(",") + ",0.75)"); ctx.fillStyle = mist; ctx.fillRect(-60, HOR * 0.55, W + 120, HOR * 0.45 + 10);
+    });
+    // faixa que emenda nas pontas
+    const wave = (x, seed, n) => { let v = 0, t = 0; for (let k = 1; k <= n; k++) { const a = 1 / k; v += a * Math.sin((x / SW) * Math.PI * 2 * (k + (seed % 2) + 1) + vary(seed + k * 3) * 6.28); t += a; } return v / t; };
+    const Lh = H * 0.24;
+    const strip = (col, amp, seed, near) => layer(SW, Lh, () => {
+      const y0 = Lh - 2, pk = th.peaks && !near;
+      const g = ctx.createLinearGradient(0, y0 - amp * 2, 0, y0); g.addColorStop(0, rgb(col, near ? 0.12 : 0.05)); g.addColorStop(0.55, col); g.addColorStop(1, mixc(hx(col), fog, near ? 0.3 : 0.62));
+      if (th.peaks) {
+        const n = near ? 9 : 6, P = []; for (let i = 0; i < n; i++) P.push([(i + 0.5 + (vary(i + seed) - 0.5) * 0.5) * SW / n, amp * (1.05 + vary(i * 3 + seed) * 0.95), SW / n * (0.75 + vary(i * 5 + seed) * 0.35)]);
+        for (const [x, h, w] of P) for (const o of [-SW, 0, SW]) {
+          ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x + o - w, y0 + 2); ctx.lineTo(x + o, y0 - h); ctx.lineTo(x + o + w, y0 + 2); ctx.fill();
+          ctx.fillStyle = "rgba(0,0,20,0.2)"; ctx.beginPath(); ctx.moveTo(x + o, y0 - h); ctx.lineTo(x + o + w, y0 + 2); ctx.lineTo(x + o + w * 0.12, y0 + 2); ctx.lineTo(x + o - w * 0.06, y0 - h * 0.45); ctx.fill();
+          if (pk) { ctx.fillStyle = "rgba(255,255,255," + (T.dino ? 0 : 0.5) + ")"; ctx.beginPath(); ctx.moveTo(x + o, y0 - h); ctx.lineTo(x + o + w * 0.2, y0 - h * 0.8); ctx.lineTo(x + o + w * 0.07, y0 - h * 0.84); ctx.lineTo(x + o - w * 0.03, y0 - h * 0.74); ctx.lineTo(x + o - w * 0.2, y0 - h * 0.8); ctx.fill(); }
+        }
+      } else {
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, Lh); for (let x = 0; x <= SW; x += 6) ctx.lineTo(x, y0 - amp * (1.05 + wave(x, seed, 3) * 0.85)); ctx.lineTo(SW, Lh); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.13)"; ctx.beginPath(); ctx.moveTo(0, Lh); for (let x = 0; x <= SW; x += 6) ctx.lineTo(x, y0 - amp * (0.72 + wave(x + SW * 0.04, seed + 5, 3) * 0.6)); ctx.lineTo(SW, Lh); ctx.fill();
+        if (near && !th.sea) for (let i = 0; i < 46; i++) { const x = (i / 46) * SW, y = y0 - amp * (1.0 + wave(x, seed, 3) * 0.85) + 3, e = T.th.decor[(i * 7) % T.th.decor.length], z = H * (0.018 + vary(i) * 0.016); if (vary(i * 9) < 0.75) { ctx.globalAlpha = 0.8; if (!Cenario.deco(ctx, e, x, y + 2, z * 1.6)) circle(x, y, z * 0.4); ctx.globalAlpha = 1; } }
+      }
+      const m = ctx.createLinearGradient(0, y0 - amp * 0.9, 0, y0); m.addColorStop(0, "rgba(" + fog.join(",") + ",0)"); m.addColorStop(1, "rgba(" + fog.join(",") + "," + (near ? 0.35 : 0.7) + ")"); ctx.globalCompositeOperation = "source-atop"; ctx.fillStyle = m; ctx.fillRect(0, y0 - amp, SW, amp + 3); ctx.globalCompositeOperation = "source-over";
+    });
+    // nuvem fofa com sombra por baixo
+    const cl = [0, 1, 2].map((q) => layer(220, 120, () => {
+      const B = []; for (let i = 0; i < 8; i++) B.push([38 + i * 20, 78 - Math.sin((i / 7) * Math.PI) * 30 + vary(i + q * 9) * 12, 17 + Math.sin((i / 7) * Math.PI) * 16 + vary(i * 3 + q) * 6]);
+      ctx.fillStyle = mixc(hx(th.cloud || "#ffffff"), hx(th.sky[0]), 0.28); for (const [x, y, r] of B) circle(x, y + 6, r); ctx.fillStyle = th.cloud || "#ffffff"; for (const [x, y, r] of B) circle(x, y - 1, r * 0.96); ctx.fillStyle = "rgba(255,255,255,0.7)"; for (const [x, y, r] of B) circle(x - r * 0.2, y - r * 0.3, r * 0.5);
+    }));
+    BG = { sky, far: strip(th.far, H * 0.058, 3, false), near: strip(th.near, H * (th.sea ? 0.018 : 0.036), 8, true), SW, Lh, cl, fog: F };
+    bgKey = trackIdx + "|" + W + "|" + H;
   }
+  function strip2(img, par, y) { const o = (((hillOff * par) % BG.SW) + BG.SW) % BG.SW; for (let x = o - BG.SW * 2; x < W + 60; x += BG.SW) if (x + BG.SW > -60) ctx.drawImage(img, x, y, BG.SW + 0.6, BG.Lh); }
 
   function drawBackground() {
-    const th = T.th;
-    const sky = ctx.createLinearGradient(0, 0, 0, HOR);
-    sky.addColorStop(0, th.sky[0]);
-    sky.addColorStop(1, th.sky[1]);
-    ctx.fillStyle = sky;
-    ctx.fillRect(-20, -20, W + 40, HOR + 22);
-    const u = Math.min(W, H);
+    const th = T.th, u = Math.min(W, H);
+    if (bgKey !== trackIdx + "|" + W + "|" + H) buildBG();
+    ctx.drawImage(BG.sky, -60, -30, W + 120, HOR + 40);
     if (th.stars) {
       ctx.fillStyle = "#ffffff";
-      for (const s of stars) {
-        ctx.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(nowMs * 0.002 + s.ph));
-        ctx.fillRect(s.x * W, s.y * HOR, s.s, s.s);
-      }
+      for (const s of stars) { ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(nowMs * 0.002 + s.ph)); ctx.fillRect(s.x * W, s.y * HOR, s.s, s.s); if (s.s > 2.1) { ctx.fillRect(s.x * W - 4, s.y * HOR + 0.8, 10, 0.8); ctx.fillRect(s.x * W + 0.8, s.y * HOR - 4, 0.8, 10); } }
       ctx.globalAlpha = 1;
     }
-    if (th.sun) {
-      ctx.fillStyle = "rgba(255,255,220,0.35)";
-      circle(W * 0.8, HOR * 0.3, u * 0.11);
-      ctx.fillStyle = th.sun;
-      circle(W * 0.8, HOR * 0.3, u * 0.07);
+    if (th.cloud) clouds.forEach((c, i) => { const w = c.s * u * 0.36; ctx.globalAlpha = 0.93; ctx.drawImage(BG.cl[i % 3], c.x * (W + w) - w * 0.8 + hillOff * 0.04 % W, c.y * HOR - w * 0.27, w, w * 0.545); ctx.globalAlpha = 1; });
+    if (rainT > 0) { // céu dourado na chuva de moedas
+      const a = Math.min(1, rainT / 60, (520 - rainT) / 40); const g = ctx.createLinearGradient(0, 0, 0, HOR); g.addColorStop(0, "rgba(255,180,20," + 0.55 * a + ")"); g.addColorStop(1, "rgba(255,240,150," + 0.35 * a + ")"); ctx.fillStyle = g; ctx.fillRect(-60, -60, W + 120, HOR + 70);
+      for (let i = 0; i < 12; i++) { const k = (nowMs * 0.0006 + vary(i)) % 1; ctx.globalAlpha = a; Cofre.drawCoin(ctx, vary(i * 5) * W, k * HOR * 1.05 - 10, u * (0.012 + vary(i * 3) * 0.013), nowMs * 0.001 + i); } ctx.globalAlpha = 1;
     }
-    if (th.moon) {
-      drawEmo("🌙", W * 0.8, HOR * 0.42, u * 0.16);
-      drawEmo("🪐", W * 0.2, HOR * 0.38, u * 0.12);
-    }
-    if (th.planet) drawPlanet(th.planet, W * 0.24, HOR * 0.42, u * (th.planetR || 0.12));
-    if (th.cloud) {
-      ctx.fillStyle = th.cloud;
-      ctx.globalAlpha = 0.9;
-      for (const c of clouds) {
-        const s = c.s * u * 0.045, x = c.x * W, y = c.y * HOR;
-        ctx.beginPath();
-        ctx.arc(x, y, s, 0, 7);
-        ctx.arc(x + s * 1.1, y + s * 0.25, s * 0.8, 0, 7);
-        ctx.arc(x - s * 1.1, y + s * 0.25, s * 0.8, 0, 7);
-        ctx.arc(x, y + s * 0.5, s * 0.9, 0, 7);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
-    hillLayer(th.far, Math.max(W * 0.55, 180), H * 0.05, 0.2, th.peaks);
+    strip2(BG.far, 0.2, HOR - BG.Lh + 3);
     if (th.volcano) {
-      const vx = W * 0.7, vw = W * 0.2, vh = H * 0.13;
-      ctx.fillStyle = "#6b4a3a";
-      quad(vx - vw, HOR + 2, vx - vw * 0.22, HOR - vh, vx + vw * 0.22, HOR - vh, vx + vw, HOR + 2);
-      ctx.fillStyle = "#ff6a00";
-      quad(vx - vw * 0.22, HOR - vh, vx + vw * 0.22, HOR - vh, vx + vw * 0.12, HOR - vh * 0.82, vx - vw * 0.12, HOR - vh * 0.82);
+      const vx = W * 0.7, vw = W * 0.2, vh = H * 0.13, g = ctx.createLinearGradient(vx - vw, 0, vx + vw, 0); g.addColorStop(0, "#8f6250"); g.addColorStop(0.55, "#6b4a3a"); g.addColorStop(1, "#452c26");
+      ctx.fillStyle = g; quad(vx - vw, HOR + 2, vx - vw * 0.22, HOR - vh, vx + vw * 0.22, HOR - vh, vx + vw, HOR + 2);
+      ctx.fillStyle = "#ff6a00"; ctx.beginPath(); ctx.moveTo(vx - vw * 0.22, HOR - vh); ctx.lineTo(vx + vw * 0.22, HOR - vh); ctx.lineTo(vx + vw * 0.16, HOR - vh * 0.8); ctx.lineTo(vx + vw * 0.08, HOR - vh * 0.45); ctx.lineTo(vx, HOR - vh * 0.75); ctx.lineTo(vx - vw * 0.1, HOR - vh * 0.6); ctx.fill();
+      ctx.fillStyle = "rgba(255,190,60," + (0.35 + 0.2 * Math.sin(nowMs * 0.004)) + ")"; circle(vx, HOR - vh, vw * 0.3);
       ctx.fillStyle = "rgba(120,120,130,0.5)";
-      for (let i = 0; i < 4; i++) {
-        const k = ((nowMs * 0.00015 + i / 4) % 1);
-        const ps = Math.min(vw, H * 0.5);
-        puff(vx + Math.sin(k * 6 + i) * ps * 0.2, HOR - vh - k * H * 0.2, ps * (0.06 + k * 0.08));
-      }
+      for (let i = 0; i < 4; i++) { const k = ((nowMs * 0.00015 + i / 4) % 1), ps = Math.min(vw, H * 0.5); puff(vx + Math.sin(k * 6 + i) * ps * 0.2, HOR - vh - k * H * 0.2, ps * (0.06 + k * 0.08)); }
     }
     if (th.sea) {
-      ctx.fillStyle = th.sea;
-      ctx.fillRect(-20, HOR - H * 0.03, W + 40, H * 0.03 + 3);
+      const g = ctx.createLinearGradient(0, HOR - H * 0.03, 0, HOR); g.addColorStop(0, th.sea); g.addColorStop(1, "#9be4f4"); ctx.fillStyle = g; ctx.fillRect(-60, HOR - H * 0.03, W + 120, H * 0.03 + 3);
+      ctx.fillStyle = "rgba(255,255,255,0.65)"; for (let i = 0; i < 16; i++) { const y = HOR - H * 0.028 + vary(i) * H * 0.026; ctx.fillRect(((vary(i * 3) * W + nowMs * 0.006 * (1 + vary(i))) % (W + 40)) - 20, y, W * 0.05 * Math.abs(Math.sin(nowMs * 0.001 + i)), 1.4); }
     }
     if (T.dino && !(dino && (dino.mode === "chase" || dino.mode === "eat"))) {
       // o T-Rex gigante passeando atrás dos morros
@@ -1721,14 +2007,20 @@
       const step = Math.abs(Math.sin(nowMs * 0.004)) * rs * 0.03;
       drawRexSide(k * W, HOR + rs * 0.08 - step, rs, nowMs * 0.004, 1, 0.9);
     }
-    hillLayer(th.near, Math.max(W * 0.38, 140), H * (th.sea ? 0.02 : 0.07), 0.45, th.peaks);
-    ctx.fillStyle = th.grass[0];
-    ctx.fillRect(-20, HOR, W + 40, H - HOR + 20);
+    strip2(BG.near, 0.45, HOR - BG.Lh + 4);
+    ctx.fillStyle = LUT.grass[0][FOGN - 1];
+    ctx.fillRect(-60, HOR, W + 120, H - HOR + 60);
   }
 
   function drawSpeedLines() {
-    if (!player || state !== "race" || (player.boostT <= 0 && player.starT <= 0)) return;
+    if (!player || state !== "race") return;
     const u = Math.min(W, H);
+    if (player.draftT > 8) { // vento passando enquanto ela cola no rival
+      const k = Math.min(1, player.draftT / 55); ctx.strokeStyle = "rgba(210,245,255," + 0.75 * k + ")"; ctx.lineCap = "round";
+      for (let i = 0; i < 9; i++) { const sd = i % 2 ? 1 : -1, z = (nowMs * 0.0024 + vary(i)) % 1, x = W / 2 + sd * u * (0.1 + z * 0.24), y = HOR + (H - HOR) * (0.12 + z * 0.75); ctx.lineWidth = 1 + z * 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + sd * u * 0.03, y + u * 0.13 * z); ctx.stroke(); }
+      ctx.lineCap = "butt"; ctx.strokeStyle = "rgba(200,244,255,0.75)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(plX, plY - u * 0.09, u * 0.17, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();
+    }
+    if (player.boostT <= 0 && player.starT <= 0) return;
     ctx.strokeStyle = "rgba(255,255,255,0.45)";
     for (let i = 0; i < 14; i++) {
       const a = Math.random() * Math.PI * 2, r1 = u * (0.45 + Math.random() * 0.2), r2 = r1 + u * (0.1 + Math.random() * 0.25);
@@ -1770,9 +2062,9 @@
     outlined(lapTxt, 12 + lw / 2, 12 + fs * 0.88, fs);
     // moedas
     const cy = 12 + fs * 2.1;
-    pill(12, cy, fs * 4.2, fs * 1.7);
-    drawCoin(12 + fs * 1.0, cy + fs * 1.4, fs * 1.15, 0);
-    outlined("x " + player.coins, 12 + fs * 1.8, cy + fs * 0.88, fs, player.coins >= 10 ? "#ffd23f" : "#fff", null, "left");
+    pill(12, cy, fs * 4.4, fs * 1.7);
+    drawCoin(12 + fs * 1.0, cy + fs * 1.44, fs * (1.25 + Math.max(0, coinPop) * 0.05), 0);
+    outlined(String(player.got), 12 + fs * 1.85, cy + fs * 0.88, fs * (1.1 + Math.max(0, coinPop) * 0.02), "#ffe14d", null, "left");
 
     // fila de posições com as carinhas
     const order = racers.slice().sort((a, b) => a.rank - b.rank);
@@ -1858,8 +2150,9 @@
       const p = 1 + (countT % 1) * 0.5;
       outlined(String(n), W / 2, H * 0.33, H * 0.14 * p, "#fff", "#d63b6e");
       outlined(raceLabel, W / 2, H * 0.45, clamp(u * 0.055, 15, 30));
-      if (n <= 2) outlined("Toque na tela: largada turbo! 🚀", W / 2, H * 0.51, clamp(u * 0.042, 13, 22), "#ffe14d");
-      if (T.dino) outlined("🦖 Fuja do dinossauro!", W / 2, H * 0.57, clamp(u * 0.04, 12, 22), "#ffffff");
+      if (n <= 2) outlined("Toque na tela: largada turbo! 🚀", W / 2, H * 0.505, clamp(u * 0.042, 13, 22), "#ffe14d");
+      drawMissions(u);
+      if (T.dino) outlined("🦖 Fuja do dinossauro!", W / 2, H * 0.565, clamp(u * 0.04, 12, 22), "#ffffff");
     }
 
     // dinossauro vindo atrás da Lara
@@ -1891,6 +2184,21 @@
       outlined(msgText, W / 2, H * 0.3, ms * sc, msgColor, "#2b1d4a");
       ctx.globalAlpha = 1;
     }
+  }
+
+  /* ---------------- Missões: três estrelas por pista ---------------- */
+  const MIS = { atalho: ["🤫", "Ache o atalho secreto", 1], voo: ["🪂", "Pegue 30 moedas voando", 30], vacuo: ["💨", "Use o vácuo 2 vezes", 2], turbo: ["⚡", "Faça 6 mini-turbos", 6], manobra: ["✨", "Faça 5 manobras no ar", 5], limpa: ["😎", "Bata no máximo 2 vezes", 0], ovos: ["🥚", "Pegue 5 ovos dourados", 5] };
+  const coinGoal = () => (T.rich ? 1.3 : 1) * [250, 330, 400][CCS.indexOf(CC)] | 0;
+  const misOk = () => (T.mis === "limpa" ? mis.hits <= 2 : mis[T.mis] >= MIS[T.mis][2]);
+  const misRows = () => [["🏅", "Suba no pódio", player.finished && player.place <= 3], ["🪙", "Pegue " + coinGoal() + " moedas", player.got >= coinGoal()], [MIS[T.mis][0], MIS[T.mis][1], misOk()]];
+  function drawMissions(u) {
+    const bw = Math.min(W * 0.84, 380), rh = clamp(u * 0.075, 26, 38), x = W / 2 - bw / 2, y = H * (W > H ? 0.62 : 0.6), had = save.stars[trackIdx] | 0;
+    ctx.fillStyle = "rgba(43,29,74,0.78)"; roundRect(x, y, bw, rh * 3 + 16, 18); ctx.fill();
+    misRows().forEach((m, i) => {
+      const yy = y + 8 + rh * (i + 0.5); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = Math.round(rh * 0.56) + "px " + FONT; ctx.fillStyle = "#fff"; ctx.fillText(m[0], x + 14, yy);
+      ctx.font = "bold " + Math.round(fitFont(m[1], rh * 0.5, bw - rh * 2.6)) + "px " + FONT; ctx.fillText(m[1], x + 14 + rh * 0.95, yy);
+      Cofre.star(ctx, x + bw - rh * 0.7, yy, rh * 0.34, rh * 0.15); ctx.fillStyle = had & (1 << i) ? "#ffd23f" : "rgba(255,255,255,0.25)"; ctx.fill();
+    });
   }
 
   // NHAC! A boca do dinossauro fecha, a Lara fica um pouquinho na barriga e sai
@@ -2101,14 +2409,16 @@
   /* ---------------- Controles --------------------------------------- */
   let steerId = null;
   function steerTo(cx) { targetNX = clamp(((cx / W) * 2 - 1) * 1.7, -1.35, 1.35); }
+  let pressX = 0, pressY = 1e9;
   function onPress() {
     if (state === "count" && countT <= 2.05) rocketOK = true;
     if (state === "party" && party.t > (party.mini ? 40 : 150)) endParty();
-    if (state === "travel" && travel.t > 120) endTravel();
+    if (state === "travel" && travel.t > 60 && pressY < H * 0.15) endTravel();
   }
   canvas.addEventListener("touchstart", (e) => {
     e.preventDefault();
     for (const t of e.changedTouches) if (steerId === null) { steerId = t.identifier; steerTo(t.clientX); }
+    pressY = e.changedTouches[0].clientY;
     onPress();
   }, { passive: false });
   canvas.addEventListener("touchmove", (e) => {
@@ -2118,13 +2428,14 @@
   const endTouch = (e) => { for (const t of e.changedTouches) if (t.identifier === steerId) steerId = null; };
   canvas.addEventListener("touchend", endTouch);
   canvas.addEventListener("touchcancel", endTouch);
-  canvas.addEventListener("mousedown", (e) => { steerTo(e.clientX); onPress(); });
+  canvas.addEventListener("mousedown", (e) => { steerTo(e.clientX); pressY = e.clientY; onPress(); });
   canvas.addEventListener("mousemove", (e) => { if (e.buttons) steerTo(e.clientX); });
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
   window.addEventListener("keydown", (e) => {
     const k = e.key;
-    pad.on = false;
+    if (Cofre.open) { if (k === "Escape") Cofre.closeShop(); return; }
+    pad.on = false; pressY = k === "Enter" ? 0 : 1e9;
     if (k === "ArrowLeft" || k === "a") keyL = true;
     else if (k === "ArrowRight" || k === "d") keyR = true;
     else if (k === " " || k === "ArrowUp" || k === "x") {
@@ -2171,7 +2482,7 @@
       ensureAudio();
       onPress();
     }
-    if (hit(0) || hit(7) || hit(2) || hit(3)) { ensureAudio(); onPress(); }
+    if (hit(0) || hit(7) || hit(2) || hit(3)) { ensureAudio(); pressY = hit(3) ? 0 : 1e9; onPress(); }
     if (hit(9)) { if (state === "pause") resume(); else if (state === "race" || state === "count") pause(); }
     pad.prev = now;
   }
@@ -2213,11 +2524,12 @@
       const b = document.createElement("button");
       b.className = "track-card";
       b.style.background = "linear-gradient(180deg," + t.th.sky[0] + "," + t.th.sky[1] + " 55%," + t.th.grass[0] + " 56%)";
-      b.innerHTML = '<span class="e">' + t.icon + '</span><span class="n">' + t.name + "</span>";
+      b.innerHTML = '<span class="e">' + t.icon + '</span><span class="n">' + t.name + '</span><span class="st" data-t="' + i + '"></span>' + (t.nova ? '<i class="nova">NOVA</i>' : "");
       b.addEventListener("click", () => startRace(i));
       tp.appendChild(b);
     });
   }
+  function renderTrackStars() { document.querySelectorAll(".track-card .st").forEach((el) => { const b = save.stars[el.dataset.t] | 0; el.innerHTML = [1, 2, 4].map((k) => '<b class="' + (b & k ? "on" : "") + '">★</b>').join(""); }); }
   function refreshPickers() {
     [...$("char-picker").children].forEach((el, i) => el.classList.toggle("selected", i === save.char));
     [...$("car-picker").children].forEach((el, i) => el.classList.toggle("selected", i === save.color));
@@ -2242,7 +2554,7 @@
     buildTrack(Math.floor(Math.random() * TRACKS.length));
     resetRace();
     show("title");
-    renderShelf();
+    renderShelf(); renderTrackStars();
     if (AC) musicPlay(0, 0.9);
   }
 
@@ -2295,7 +2607,15 @@
     const p = player.place, me = player.ch;
     resMedal.textContent = p <= 3 ? MEDALS[p - 1] : "🎉";
     resTitle.textContent = p === 1 ? (me.name + (me.fem ? " campeã!" : " campeão!")).toUpperCase() + " 🏆" : "Muito bem, " + me.name + "! 🎉";
-    resSub.textContent = "Você chegou em " + p + "º lugar e pegou " + player.coins + " moeda" + (player.coins === 1 ? "" : "s") + "!";
+    // tudo vai para o cofrinho: as moedas da pista, um prêmio pela posição e outro pelas estrelas novas
+    const rows = misRows(), old = save.stars[trackIdx] | 0; let bits = 0;
+    rows.forEach((m, i) => { if (m[2]) bits |= 1 << i; });
+    const fresh = [0, 1, 2].filter((i) => bits & (1 << i) && !(old & (1 << i))).length, prize = [30, 20, 10][p - 1] || 5, total = player.got + prize + fresh * 15;
+    save.stars[trackIdx] = old | bits; persist();
+    Cofre.add(total); renderTrackStars();
+    resSub.textContent = p + "º lugar  •  " + player.got + " + " + (prize + fresh * 15) + " = " + total + " moedas no cofrinho!";
+    $("res-stars").innerHTML = rows.map((m) => '<div class="mis' + (m[2] ? " ok" : "") + '"><b>★</b><span>' + m[0] + " " + m[1] + "</span></div>").join("");
+    $("res-stars").classList.remove("hidden");
     resTable.innerHTML = rowsHtml(order.map((r, i) => ({
       p: i + 1 + "º", e: r.e, name: r.name, me: r.isPlayer,
       pts: gp ? "+" + PTS[i] + " = " + gp.pts[r.ch.i] : "",
@@ -2353,6 +2673,7 @@
     show("results");
     resMedal.textContent = place === 1 ? "🏆" : place === 2 ? "🥈" : place === 3 ? "🥉" : "🎖️";
     const sp = mode === "space";
+    $("res-stars").classList.add("hidden");
     resTitle.textContent = place === 1 ? (me.name + (me.fem ? " campeã" : " campeão") + (sp ? " do Espaço!" : " da Copa!")).toUpperCase()
       : place <= 3 ? "Troféu de " + place + "º lugar! 🎉" : "Que corrida, " + me.name + "! 🎉";
     resSub.textContent = (sp ? "Viagem Espacial " : "Copa ") + CC.label + " · " + place + "º lugar geral";
@@ -2365,10 +2686,47 @@
     sfx.win();
   }
 
+  /* ---------------- Túnel de moedas (nos atalhos e na viagem espacial) ----------------
+     As moedas vêm do fundo da tela na direção da Lara; arrastar o dedo desvia e pega. */
+  let fl = null;
+  function flightStart(rocks) { fl = { px: 0, it: [], t: 0, n: 0, next: 24, rock: rocks ? 120 : 1e9, hit: 0, ph: Math.random() * 6 }; targetNX = 0; }
+  function flightUpdate(dt) {
+    if (!fl) return;
+    fl.t += dt; fl.next -= dt; fl.rock -= dt; if (fl.hit > 0) fl.hit -= dt;
+    if (keyL || pad.l) targetNX -= 0.05 * dt; if (keyR || pad.r) targetNX += 0.05 * dt; if (pad.ax) targetNX += pad.ax * 0.05 * dt;
+    targetNX = clamp(targetNX, -1.2, 1.2);
+    fl.px += (clamp(targetNX, -1, 1) - fl.px) * Math.min(1, 0.16 * dt);
+    if (fl.next <= 0) { fl.next = 6.5; fl.n++; const x = Math.sin(fl.n * 0.21 + fl.ph) * 0.85; fl.it.push({ z: 1, x, k: fl.n % 14 === 0 ? 1 : 0 }); if (Math.floor(fl.n / 18) % 2) fl.it.push({ z: 1, x: -x, k: 0 }); }
+    if (fl.rock <= 0) { fl.rock = 55 + Math.random() * 45; fl.it.push({ z: 1, x: Math.random() * 1.8 - 0.9, rock: true, r: Math.random() * 6 }); }
+    for (const c of fl.it) {
+      c.z -= 0.0125 * dt;
+      if (c.z < 0.06 && c.z > -0.05 && Math.abs(c.x - fl.px) < (c.rock ? 0.24 : 0.3)) {
+        if (!c.rock) { c.z = -9; player.chain = player.chainT > 0 ? player.chain + 1 : 0; player.chainT = 70; const v = c.k ? 5 : 1; player.got += v; bankFly += v; coinPop = 12; if (c.k) sfx.big(); else sfx.coin(player.chain); }
+        else if (fl.hit <= 0) { c.z = -9; fl.hit = 60; sfx.hit(); vib(60); player.got = Math.max(0, player.got - 3); bankFly = Math.max(0, bankFly - 3); player.chain = 0; }
+      }
+    }
+    if (player.chainT > 0) player.chainT -= dt; if (coinPop > 0 && state === "travel") coinPop -= dt;
+    fl.it = fl.it.filter((c) => c.z > -0.25);
+  }
+  let bankFly = 0;
+  function flightDraw(vx, vy) {
+    if (!fl) return;
+    const u = Math.min(W, H);
+    fl.it.sort((a, b) => b.z - a.z);
+    for (const c of fl.it) {
+      const p = Math.pow(1 - c.z, 3), x = lerp(vx, W / 2 + c.x * W * 0.36, p), y = lerp(vy, H * 0.76, p), r = u * (c.rock ? 0.1 : c.k ? 0.075 : 0.045) * (0.08 + p);
+      if (c.rock) { ctx.save(); Cenario.haz(ctx, "meteoro", x, y + r * 0.9, r * 2.1, fl.t + c.r * 20, 1); ctx.restore(); }
+      else { if (c.k) { ctx.fillStyle = "rgba(255,230,110,0.4)"; circle(x, y, r * 1.5); } Cofre.drawCoin(ctx, x, y, r, nowMs * 0.0009 + c.x); }
+    }
+  }
+  const flX = () => W / 2 + (fl ? fl.px : 0) * W * 0.36;
+  const flWob = () => (fl && fl.hit > 0 ? Math.sin(fl.hit * 0.8) * 9 : 0);
+
   /* ---------------- Atalhos secretos -------------------------------- */
   let secret = null;
   const lerp = (a, b, t) => a + (b - a) * t;
   const ease = (t) => t * t * (3 - 2 * t);
+  const SECRET_VAN = { space: 0.3, sea: 0.42, sky: 0.36 };
   const SECRET_TXT = { space: "🚀 FOGUETE SECRETO!", sea: "🌊 TÚNEL DO FUNDO DO MAR!", sky: "🌈 ESCORREGADOR NAS NUVENS!" };
   const SEA_LIFE = ["🐠", "🐟", "🐡", "🐙", "🦑", "🐢", "🐬", "🐠", "🐟"];
   const SKY_LIFE = ["🐦", "🦋", "🕊️", "🦄", "🦋", "🐦"];
@@ -2392,6 +2750,7 @@
     player.boostT = kind === "space" ? 1e9 : 0;
     player.spinT = 0; player.jumpH = 0; player.driftT = 0; player.driftLvl = 0; player.off = false;
     particles.length = 0;
+    mis.atalho++; flightStart(false);
     sfx.secret();
     if (kind === "space") sfx.rocket();
   }
@@ -2399,6 +2758,7 @@
   function updateSecret(dt) {
     const S = secret;
     S.t += dt;
+    flightUpdate(dt);
     player.z += S.rate * dt;
     player.speed = CC.top;
     const pool = S.kind === "sea" ? SEA_LIFE : SKY_LIFE;
@@ -2418,7 +2778,7 @@
   }
 
   function endSecret() {
-    secret = null;
+    secret = null; fl = null; player.glide = false;
     player.x = 0; player.steerX = 0; targetNX = 0;
     player.boostT = 70;
     player.jumpH = 160; player.jumpV = 0; player.trick = false; // cai de volta na pista
@@ -2633,12 +2993,13 @@
       ctx.globalAlpha = 1;
     }
     // kart-foguete
-    const y = H * 0.68 + Math.sin(t * 0.08) * 6, w = u * 0.36;
+    const y = H * 0.76 + Math.sin(t * 0.08) * 6, w = u * 0.32;
     ctx.fillStyle = "#ff6a00";
-    flame(W / 2, y - w * 0.06, w * 0.9 + Math.random() * w * 0.2, w * 0.22);
+    flame(flX(), y - w * 0.06, w * 0.9 + Math.random() * w * 0.2, w * 0.22);
     ctx.fillStyle = "#ffe14d";
-    flame(W / 2, y - w * 0.06, w * 0.5, w * 0.12);
-    drawKart(W / 2, y, w, player, 0);
+    flame(flX(), y - w * 0.06, w * 0.5, w * 0.12);
+    flightDraw(W / 2, H * SECRET_VAN.space);
+    drawKart(flX() + flWob(), y, w, player, 0);
   }
 
   function drawSecretSea(S, p, u, t) {
@@ -2707,15 +3068,16 @@
       ctx.stroke();
     }
     // kart dentro de uma bolha
-    const y = H * 0.8 + Math.sin(t * 0.06) * 5, w = u * 0.34;
-    drawKart(W / 2, y, w, player, 0);
+    const y = H * 0.8 + Math.sin(t * 0.06) * 5, w = u * 0.3, fx = flX();
+    flightDraw(cx, cy);
+    drawKart(fx, y, w, player, 0);
     ctx.fillStyle = "rgba(200,240,255,0.15)";
-    circle(W / 2, y - w * 0.45, w * 0.78);
+    circle(fx, y - w * 0.45, w * 0.78);
     ctx.strokeStyle = "rgba(255,255,255,0.75)";
     ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(W / 2, y - w * 0.45, w * 0.78, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(fx, y - w * 0.45, w * 0.78, 0, 7); ctx.stroke();
     ctx.fillStyle = "rgba(255,255,255,0.6)";
-    ctx.beginPath(); ctx.ellipse(W / 2 - w * 0.4, y - w * 0.85, w * 0.1, w * 0.18, 0.6, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(fx - w * 0.4, y - w * 0.85, w * 0.1, w * 0.18, 0.6, 0, 7); ctx.fill();
   }
 
   function drawSecretSky(S, p, u, t) {
@@ -2754,10 +3116,11 @@
       drawEmo(c.e, 0, (u * c.s) / 2, u * c.s);
       ctx.restore();
     }
-    const y = H * 0.82 + Math.sin(t * 0.07) * 5, w = u * 0.34;
+    const y = H * 0.82 + Math.sin(t * 0.07) * 5, w = u * 0.3;
+    flightDraw(cx, cy);
     ctx.fillStyle = "#fff6b0";
-    for (let i = 0; i < 6; i++) sparkle(W / 2 + (Math.random() - 0.5) * w * 1.3, y - Math.random() * w * 0.9, w * 0.05, t * 0.1 + i);
-    drawKart(W / 2, y, w, player, 0);
+    for (let i = 0; i < 6; i++) sparkle(flX() + (Math.random() - 0.5) * w * 1.3, y - Math.random() * w * 0.9, w * 0.05, t * 0.1 + i);
+    drawKart(flX(), y, w, player, 0);
   }
 
   /* ---------------- Viagem Espacial: viagem entre planetas ---------- */
@@ -2776,7 +3139,8 @@
     buildTrack(gp.list[gp.race]);
     resetRace();
     for (const r of racers) r.boostT = 1e9;
-    travel = { from, to, t: 0, dur: 420, stars: [] };
+    travel = { from, to, t: 0, dur: 780, stars: [] };
+    bankFly = 0; player.got = 0; player.glide = true; flightStart(true);
     for (let i = 0; i < 140; i++) travel.stars.push({ a: Math.random() * Math.PI * 2, r: Math.random() * Math.max(W, H) * 0.7, v: 0.5 + Math.random() });
     state = "travel";
     show(null);
@@ -2784,7 +3148,7 @@
     sfx.rocket();
   }
   function updateTravel(dt) {
-    travel.t += dt;
+    travel.t += dt; flightUpdate(dt);
     const M = Math.max(W, H) * 0.75;
     for (const st of travel.stars) {
       st.r += (1 + st.r * 0.03) * st.v * dt;
@@ -2793,16 +3157,21 @@
     if (travel.t >= travel.dur) endTravel();
   }
   function endTravel() {
-    travel = null;
+    travel = null; fl = null; if (bankFly > 0) Cofre.add(bankFly); bankFly = 0;
     startRace(gp.list[gp.race]);
   }
   function drawTravel() {
     const tr = travel, p = tr.t / tr.dur, u = Math.min(W, H), t = tr.t, cy = H * 0.45;
     const bg = ctx.createRadialGradient(W / 2, cy, 10, W / 2, cy, Math.max(W, H) * 0.8);
-    bg.addColorStop(0, "#2a1660");
+    bg.addColorStop(0, "#3a1c86");
+    bg.addColorStop(0.5, "#170a44");
     bg.addColorStop(1, "#03020c");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
+    // nebulosa e anéis de luz passando
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 7; i++) { const z = (i / 7 + t * 0.0045) % 1, r = Math.pow(z, 2.4) * Math.max(W, H) * 0.85; if (r < 6) continue; ctx.globalAlpha = z * 0.3; ctx.strokeStyle = "hsl(" + ((i * 51 + t) % 360) + ",90%,60%)"; ctx.lineWidth = 2 + z * z * u * 0.09; ctx.beginPath(); ctx.ellipse(W / 2, H * 0.36, r, r * 1.05, 0, 0, 7); ctx.stroke(); }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     // estrelas passando rapidinho (velocidade da luz!)
     ctx.strokeStyle = "#ffffff";
     const M = Math.max(W, H) * 0.75;
@@ -2823,14 +3192,17 @@
       drawPlanet(tr.from.planet, lerp(W * 0.5, W * 0.06, q), lerp(H * 1.05, H * 0.9, q), lerp(u * 0.55, u * 0.04, q));
     }
     const q2 = ease(clamp((p - 0.2) / 0.8, 0, 1));
-    drawPlanet(tr.to.planet, lerp(W * 0.82, W * 0.5, q2), lerp(H * 0.3, H * 0.33, q2), lerp(u * 0.03, u * 0.26, q2));
+    drawPlanet(tr.to.planet, lerp(W * 0.82, W * 0.5, q2), lerp(H * 0.32, H * 0.36, q2), lerp(u * 0.03, u * 0.26, q2));
     // todo mundo voando junto
     const spots = [[0.2, 0.62, 0.14], [0.8, 0.6, 0.14], [0.32, 0.53, 0.1], [0.68, 0.52, 0.1]];
     karts.slice(0, 4).forEach((k, i) => {
       const [sx, sy, sw] = spots[i];
       drawKart(W * sx, H * sy + Math.sin(t * 0.06 + i) * 5, u * sw, k, 0);
     });
-    drawKart(W / 2, H * 0.8 + Math.sin(t * 0.07) * 6, u * 0.3, player, 0);
+    flightDraw(W / 2, H * 0.36);
+    drawKart(flX() + flWob(), H * 0.8 + Math.sin(t * 0.07) * 6, u * 0.28, player, 0);
+    const cs = clamp(u * 0.05, 15, 28); pill(12, H * 0.16, cs * 4.4, cs * 1.7); Cofre.drawCoin(ctx, 12 + cs, H * 0.16 + cs * 0.85, cs * (0.6 + Math.max(0, coinPop) * 0.02), nowMs * 0.0008); outlined(String(bankFly), 12 + cs * 1.85, H * 0.16 + cs * 0.9, cs * 1.1, "#ffe14d", null, "left");
+    if (t < 240) { ctx.globalAlpha = clamp((240 - t) / 40, 0, 1); outlined("Arraste o dedo e pegue as moedas!", W / 2, H * 0.55, fitFont("Arraste o dedo e pegue as moedas!", clamp(u * 0.055, 15, 30), W * 0.9), "#ffe14d", "#2b1d4a"); ctx.globalAlpha = 1; }
     outlined(tr.from ? "🚀 Viajando pelo espaço..." : "🚀 Decolando!", W / 2, H * 0.06, clamp(u * 0.055, 15, 30), "#ffffff", "#2b1d4a");
     const label = "Próxima parada: " + tr.to.name.toUpperCase() + " " + tr.to.icon;
     let ns = clamp(u * 0.08, 20, 48) * (1 + Math.sin(t * 0.08) * 0.04);
@@ -2838,9 +3210,9 @@
     const lw = ctx.measureText(label).width;
     if (lw > W * 0.92) ns *= (W * 0.92) / lw;
     outlined(label, W / 2, H * 0.93, ns, "#ffe14d", "#2b1d4a");
-    if (t > 120) {
+    if (t > 60) {
       ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 0.1);
-      outlined("Toque para continuar ▶", W / 2, H * 0.12, clamp(u * 0.04, 13, 20), "#ffffff", "#2b1d4a");
+      outlined("Pular ⏭", W / 2, H * 0.115, clamp(u * 0.045, 14, 22), "#ffffff", "#2b1d4a");
       ctx.globalAlpha = 1;
     }
     const fade = clamp((t - (tr.dur - 25)) / 25, 0, 1);
@@ -3166,6 +3538,7 @@
   /* ---------------- Loop principal ---------------------------------- */
   let lastT = 0, nowMs = 0;
   function loop(t) {
+    if (lastT && state !== "menu" && state !== "pause") governor(t - lastT);
     const dt = Math.min((t - lastT) / 16.667, 3) || 1;
     lastT = t;
     nowMs = t;
@@ -3187,6 +3560,10 @@
 
   // ganchos para testes automáticos
   window.__corrida = {
+    step(n) { for (let i = 0; i < n; i++) { if (state === "count") updateCount(1); else if (state === "race" || state === "finish") update(1); } }, set cc(i) { save.cc = i; },
+    get mis() { return mis; }, get hazs() { return hazs; }, get dyn() { return dyn; }, get fl() { return fl; }, get N() { return N; }, get segs() { return segments; },
+    steer(x) { targetNX = x; }, rain() { rainT = 520; }, startRace, get TRACKS() { return TRACKS; }, set mode(m) { mode = m; }, beginGP,
+    toSeg(i, back) { player.z = Math.floor((player.z - lineZ) / trackLen) * trackLen + lineZ + (i - START) * SEG_L - (back || 0); },
     get state() { return state; },
     get player() { return player; },
     get racers() { return racers; },
@@ -3214,6 +3591,8 @@
     rivalsFinish() { for (const k of karts) k.z = lineZ + LAPS * trackLen + 50; },
   };
 
+  const lojaFx = { onBuy: () => { ensureAudio(); sfx.star(); sfx.big(); }, onUse: () => sfx.blip(), onNo: () => sfx.bump() };
+  Cofre.button($("loja"), lojaFx); Cofre.button($("loja2"), lojaFx);
   applyMute();
   buildPickers();
   refreshPickers();

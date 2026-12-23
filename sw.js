@@ -1,13 +1,20 @@
 /* Service Worker — "rede primeiro": sempre busca a versao mais nova quando
    tem internet, e usa a copia guardada so quando estiver offline. */
-const CACHE = "corrida-lara-v14-velocimetro";
+const CACHE = "corrida-lara-v15-cofrinho";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css",
+  "./cofre.js",
+  "./cenario.js",
   "./game.js",
   "./manifest.json",
   "./icon.svg",
+  "./hopper/",
+  "./hopper/index.html",
+  "./hopper/viagem.js",
+  "./hopper/game.js",
+  "./hopper/icon.svg",
 ];
 
 self.addEventListener("install", (e) => {

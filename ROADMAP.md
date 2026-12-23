@@ -105,6 +105,20 @@ dinossauros que perseguem e destroem o cenário). Sem copiar o jogo, só o estil
 - No fundo, o T-Rex de bloquinhos **anda de lado** (pernas e rabo mexendo, boca abrindo).
 - Na perseguição e na entrada, **bloquinhos de árvore e de chão voam** (ele destrói tudo).
 
+## ✅ Sprint 1.6 — Moedas, voo e viagem ao espaço (entregue em 23/12/2026)
+
+| Pedido | Como ficou |
+|---|---|
+| Corrida mais emocionante e desafiante | Voo de asa-delta, vácuo, obstáculos que atravessam, 3 missões com estrelas por pista, pista nova (Caverna do Tesouro) |
+| Melhorar os gráficos | Cenário todo desenhado (`cenario.js`), karts novos, névoa, luz, montanhas com profundidade, câmera que inclina e afasta |
+| "Minha filha adora moeda" | ~250 moedas por volta, chuva de moedas, ímã, cofrinho e lojinha divididos entre os dois jogos |
+| Viagem ao espaço (jogo do dinossauro) | Virou uma fase jogável de ida e de volta |
+| Ovos de dinossauro | 4 ninhos por fase; os filhotes seguem a Lara |
+| O filhote defende o dinossauro grande | Entra na frente dos tiros, dá cabeçada, fica tonto e vira amigo |
+
+**Como foi validado:** um robô jogou corridas inteiras nas 10 pistas, as 4 fases do Hopper e as duas viagens, sem erros.
+Falta o teste que importa: a Lara jogando.
+
 ## 🔜 Sprint 2 — "Teste com a Lara" (próxima)
 
 A Sprint 2 depende do **teste com a Lara**. Antes de programar mais, o ideal é ela

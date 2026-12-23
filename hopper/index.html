@@ -28,7 +28,7 @@
     .shade { position: absolute; inset: 0; z-index: -1;
       background: linear-gradient(180deg, rgba(94, 200, 242, 0.55) 0%, rgba(94, 200, 242, 0) 38%, rgba(0, 0, 0, 0) 62%, rgba(255, 93, 143, 0.55) 100%); }
     .logo { line-height: 0.95; animation: bob 2.4s ease-in-out infinite; }
-    .logo-top { color: #fff; font-size: clamp(26px, 8vw, 44px); font-weight: bold; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.25); }
+    .logo-top { color: #fff; font-size: clamp(26px, 8vw, 44px); font-weight: bold; text-shadow: 0 3px 0 rgba(43, 29, 74, 0.6), 0 0 10px rgba(43, 29, 74, 0.45); }
     .logo-name { font-size: clamp(64px, 21vw, 130px); font-weight: 900; letter-spacing: 3px;
       background: linear-gradient(90deg, #ff5d8f, #ffd23f, #5cd97a, #4db5ff, #a66cff); -webkit-background-clip: text; background-clip: text;
       color: transparent; -webkit-text-stroke: 3px #fff; filter: drop-shadow(0 6px 0 rgba(43, 29, 74, 0.35)); }
@@ -52,11 +52,21 @@
     .end-card .rating { font-size: clamp(34px, 11vw, 52px); line-height: 1; letter-spacing: 4px; color: #ffb400; }
     .album { width: 100%; max-width: 320px; aspect-ratio: 320 / 96; background: #f3ecff; border-radius: 16px; }
 
+    /* celular deitado: cabe tudo, e rola se precisar */
+    .screen { overflow-y: auto; touch-action: pan-y; }
+    @media (max-height: 520px) {
+      .screen { justify-content: flex-start; gap: 8px; padding-top: 10px; } .screen .top, .screen .bottom { gap: 8px; }
+      .logo { display: flex; align-items: center; gap: 12px; } .logo-top { font-size: 24px; } .logo-name { font-size: 48px; -webkit-text-stroke-width: 2px; } .logo-sub { display: none; }
+      .big-btn { padding: 8px 40px; font-size: 24px; } .chip { padding: 5px 12px; font-size: 16px; } .cofre-btn { padding: 5px 18px; font-size: 17px; }
+    }
+
     /* ---------- HUD ---------- */
     #hud { position: absolute; left: 0; right: 0; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px;
       padding: max(10px, env(safe-area-inset-top)) 14px 0; pointer-events: none; }
     .pill { background: rgba(255, 255, 255, 0.92); color: #2b1d4a; font-weight: bold; font-size: 22px; border-radius: 999px;
       padding: 4px 14px; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .moeda { display: flex; align-items: center; gap: 6px; padding-left: 6px; } .moeda canvas { width: 28px; height: 28px; }
+    #safe { position: absolute; padding-top: env(safe-area-inset-top); visibility: hidden; pointer-events: none; }
     .track { position: relative; flex: 1; min-width: 0; height: 14px; border-radius: 999px; background: rgba(43, 29, 74, 0.35); border: 3px solid #fff; }
     .mk { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 22px; line-height: 1; }
     .mk.rex { font-size: 26px; }
@@ -72,6 +82,30 @@
     #fire small { font-size: 15px; font-weight: bold; letter-spacing: 1px; }
     #fire.on { transform: translateY(6px) scale(0.96); box-shadow: 0 2px 0 #9e2219, 0 4px 10px rgba(0, 0, 0, 0.3); }
     #fire:focus-visible { outline: 4px solid #ffd23f; outline-offset: 3px; }
+    /* ---------- botão do raio: aparece em cima do tiro quando ela pega um ⚡ ---------- */
+    #bolt { position: absolute; z-index: 6; left: max(28px, calc(env(safe-area-inset-left) + 12px)); bottom: calc(max(22px, env(safe-area-inset-bottom)) + 126px);
+      width: 84px; height: 84px; border-radius: 50%; font-size: 38px; line-height: 1; color: #2b1d4a;
+      background: radial-gradient(circle at 35% 30%, #fffbd0, #ffe14d 55%, #f0b400); border: 5px solid #fff;
+      box-shadow: 0 7px 0 #b88600, 0 10px 18px rgba(0, 0, 0, 0.3); touch-action: none; display: flex; align-items: center; justify-content: center;
+      animation: zapPulse 0.9s ease-in-out infinite; }
+    #bolt small { position: absolute; right: -6px; top: -6px; min-width: 30px; height: 30px; border-radius: 15px; background: #2b1d4a; color: #ffe14d;
+      font-size: 18px; font-weight: bold; display: flex; align-items: center; justify-content: center; border: 3px solid #fff; }
+    #bolt:active { transform: translateY(5px); box-shadow: 0 2px 0 #b88600; animation: none; }
+    #bolt:focus-visible { outline: 4px solid #ff5d8f; outline-offset: 3px; }
+    @keyframes zapPulse { 50% { transform: scale(1.07); } }
+    @media (prefers-reduced-motion: reduce) { #bolt { animation: none; } }
+
+    /* trocar de arma no meio do jogo: embaixo do botão de som */
+    #wpn { position: absolute; z-index: 6; right: 14px; top: calc(max(10px, env(safe-area-inset-top)) + 104px); font-size: 22px; background: rgba(43, 29, 74, 0.6); border: 3px solid #fff; }
+
+    /* ---------- escolher fase e arma ---------- */
+    .chooser { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .chip { font-size: clamp(15px, 4.3vw, 20px); font-weight: bold; color: #2b1d4a; background: rgba(255, 255, 255, 0.92); border: 4px solid transparent;
+      border-radius: 999px; padding: 8px 14px; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22); white-space: nowrap; }
+    .chip.voo { color: #fff; background: linear-gradient(90deg, #5b2fd0, #b23ad6 55%, #ff5d8f); border-color: #fff; box-shadow: 0 4px 0 #3a1a8a, 0 0 18px rgba(190, 120, 255, 0.8); }
+    .chip.sel { border-color: #ff5d8f; background: #fff6c8; }
+    .chip:focus-visible { outline: 4px solid #ffd23f; outline-offset: 3px; }
+    .fase-name { color: #ffe14d; font-weight: bold; font-size: clamp(16px, 4.6vw, 22px); background: #2b1d4a; border-radius: 999px; padding: 3px 16px; }
     .pad-hint { color: #2b1d4a; background: #ffe14d; border-radius: 999px; padding: 4px 14px; font-weight: bold; font-size: 15px; }
 
   </style>
@@ -81,17 +115,20 @@
     <canvas id="game" aria-label="Lara Hopper: toque onde a Lara deve ir"></canvas>
 
     <div id="hud" class="hidden">
-      <div class="pill" id="stars">⭐ 0</div>
-      <div class="pill" id="kills">🦖 0</div>
+      <div class="pill moeda"><canvas id="coinIco" width="48" height="48"></canvas><span id="stars">0</span></div>
+      <div class="pill" id="kills">🥚 0/4</div>
       <div class="track" aria-hidden="true">
         <div class="mk" id="mkLara">👧</div>
-        <div class="mk rex flag">🦖</div>
+        <div class="mk rex flag" id="mkBoss">🦖</div>
       </div>
       <button class="round-btn" id="snd" aria-label="Som">🔊</button>
     </div>
 
 
-    <button id="fire" class="hidden" aria-label="Atirar">💥<small>TIRO</small></button>
+    <div id="safe" aria-hidden="true"></div>
+    <button class="round-btn hidden" id="wpn" aria-label="Trocar de arma">⭐</button>
+    <button id="bolt" class="hidden" aria-label="Soltar o raio">⚡<small id="boltN">0</small></button>
+    <button id="fire" class="hidden" aria-label="Atirar"><span id="fireIco">💥</span><small>TIRO</small></button>
 
     <div id="start" class="screen">
       <div class="shade"></div>
@@ -100,10 +137,16 @@
           <div class="logo-top">🦖 Lara</div>
           <div class="logo-name">Hopper</div>
         </div>
-        <div class="logo-sub">Caçada no labirinto dos dinos!</div>
+        <div class="logo-sub">Ache os ovos, junte moedas, voe pro espaço!</div>
       </div>
       <div class="bottom">
-        <p class="hint">Toque onde a Lara deve ir 👆<br>Toque no dino (ou aperte 💥) para atirar!<br>Ache os ovos surpresa 🥚</p>
+        <button id="loja" type="button"></button>
+        <p class="fase-name" id="faseName">Fase 1</p>
+        <div class="chooser" id="fases" role="group" aria-label="Escolher a fase"></div>
+        <div class="chooser" id="armas" role="group" aria-label="Escolher a arma">
+          <button class="chip" data-w="star">⭐ Estrelas</button>
+          <button class="chip" data-w="mg">🔫 Metralhadora</button>
+        </div>
         <p class="pad-hint hidden" id="padHint">🎮 Controle ligado: aperte X para jogar</p>
         <button class="big-btn" id="play">JOGAR ▶</button>
         <a class="link-btn" href="../">🏎️ Corrida da Lara</a>
@@ -112,17 +155,21 @@
 
     <div id="end" class="screen hidden">
       <div class="end-card">
-        <h1>Você derrotou o T-Rex! 🏆</h1>
+        <h1 id="endTitle">Você derrotou o T-Rex! 🏆</h1>
         <p class="rating" id="endRating">⭐⭐⭐</p>
         <p class="sub" id="endStars">⭐ 0   🦖 0</p>
         <canvas id="album" class="album" aria-label="Álbum dos dinos derrotados"></canvas>
         <p class="best" id="endBest"></p>
         <button class="big-btn" id="again">JOGAR DE NOVO 🔄</button>
+        <button id="loja2" type="button"></button>
+        <button class="link-btn" id="retry" style="background:#7d44d6">🔁 Repetir a fase</button>
         <a class="link-btn" style="background:#4db5ff" href="../">🏎️ Corrida da Lara</a>
       </div>
     </div>
   </div>
 
+  <script src="../cofre.js"></script>
+  <script src="viagem.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
