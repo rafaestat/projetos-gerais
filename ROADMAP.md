@@ -119,6 +119,12 @@ dinossauros que perseguem e destroem o cenário). Sem copiar o jogo, só o estil
 **Como foi validado:** um robô jogou corridas inteiras nas 10 pistas, as 4 fases do Hopper e as duas viagens, sem erros.
 Falta o teste que importa: a Lara jogando.
 
+## ✅ Sprint 1.7 — Dentro da barriga do dinossauro (entregue em 26/12/2026)
+
+- O T-Rex caça a Lara mesmo quando ela está ganhando (2 a 3 engolidas por corrida no teste do robô).
+- Arma na mão esquerda: tocar ou segurar atira. Barriga: 12, 16 ou 20 tiros, conforme a velocidade.
+- Cada dino morto dá lugar ao da próxima cor (8 cores, coleção salva).
+
 ## 🔜 Sprint 2 — "Teste com a Lara" (próxima)
 
 A Sprint 2 depende do **teste com a Lara**. Antes de programar mais, o ideal é ela

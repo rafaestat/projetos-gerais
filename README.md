@@ -23,6 +23,10 @@ Uma corrida de kart no estilo **Mario Kart**, colorida e fácil, feita especialm
 - **🪂 Voo de asa-delta** por cima de um abismo em cada pista, com moedas no ar.
 - **💨 Vácuo:** fique colada atrás de um rival até o anel fechar e ganhe um turbo.
 - **🐑 Obstáculos** atravessam a pista (feno, caranguejo, rosquinha, disco voador, filhote de dino...).
+- **🦖 Dentro da barriga** (Vale dos Dinossauros): o T-Rex engole a Lara, e ela atira com o canhãozinho da mão
+  esquerda até a barriga explodir. O dino morre e vem outro de outra cor: verde, azul, vermelho, amarelo, roxo, rosa,
+  laranja e arco-íris. A coleção fica salva; completou as 8, ganha 200 moedas. Uma caçada é atrás dela, a seguinte
+  atrás de um rival. Se ninguém atirar, a personagem atira sozinha depois de uns segundos.
 - **⭐ Três missões por pista:** pódio, juntar moedas e uma só daquela pista. As estrelas ficam salvas.
 - **🪙 Caverna do Tesouro:** pista nova na Corrida Livre.
 - 3 velocidades: 🐢 Fácil, 🐇 Médio e 🚀 Rápido. 10 personagens e 9 cores de kart.

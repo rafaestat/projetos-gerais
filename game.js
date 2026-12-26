@@ -14,6 +14,8 @@
    - Voo de asa-delta por cima de um abismo em cada pista
    - Vácuo: colar atrás de um rival carrega um turbo
    - Obstáculos que atravessam a pista (ovelha, caranguejo, disco voador...)
+   - Barriga do dinossauro: o T-Rex engole a Lara e ela sai atirando; cada um
+     que morre dá lugar a outro de outra cor (coleção de 8 cores)
    - 3 missões por pista, que valem estrelas
    - Cenário desenhado (cenario.js), com luz, névoa e profundidade
    Controle: arraste o dedo (ou setas) para dirigir; botão grande
@@ -31,7 +33,7 @@
 
   /* ---------------- Dados salvos ------------------------------------ */
   const SAVE_KEY = "corridaLara.v2";
-  const save = { muted: false, char: 0, color: 0, cc: 0, trophies: {}, stars: {} };
+  const save = { muted: false, char: 0, color: 0, cc: 0, trophies: {}, stars: {}, dinoIx: 0, dinos: 0 };
   try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || "{}")); } catch (e) { /* sem save */ }
   if (!save.stars || typeof save.stars !== "object") save.stars = {};
   const Cofre = window.Cofre, Cenario = window.Cenario;
@@ -674,7 +676,7 @@
     particles.length = 0;
     confetti.length = 0;
     targetNX = player.x;
-    secret = null;
+    secret = null; belly = null; killT = 0; setRex();
     dyn = []; rainT = 0; rainAt = 1.15 + Math.random() * 0.6; camUp = 0; camBack = 0; camRoll = 0;
     mis = { hits: 0, voo: 0, vacuo: 0, turbo: 0, manobra: 0, atalho: 0, ovos: 0 };
     // obstáculos espalhados, mais deles nas velocidades maiores
@@ -686,7 +688,7 @@
       for (let n = 0; n < N && bad(i); n++) i = (i + 1) % N;
       hazs.push({ z: i * SEG_L, x: 0, dir: 1, t: Math.random() * 500, v: 0.012 + 0.004 * CCS.indexOf(CC) + Math.random() * 0.006, off: 0 });
     }
-    dino = T.dino ? { z: Math.min(...racers.map((r) => r.z)) - 3000, x: 0, speed: 0, mode: "wait", t: 720, target: null, anim: 0, step: 0, stepT: 0 } : null;
+    dino = T.dino ? { z: Math.min(...racers.map((r) => r.z)) - 3000, x: 0, speed: 0, mode: "wait", t: 540, turn: true, target: null, anim: 0, step: 0, stepT: 0 } : null;
     finishCount = 0; raceT = 0; shake = 0; flash = 0; msgT = 0; lastRank = NR; rocketOK = false;
     for (const s of segments) {
       for (const c of s.coins) c.taken = false;
@@ -757,15 +759,23 @@
     if (D.anim > 0) D.anim -= dt;
     if (D.introT > 0) { D.introT -= dt; if (D.introT > 40) shake = Math.max(shake, 5); }
     const alive = racers.filter((r) => !r.finished && r.eatenT <= 0 && !(r === player && secret));
-    const last = alive.length ? alive.reduce((a, b) => (b.z < a.z ? b : a)) : null;
+    // uma caçada é atrás da Lara (mesmo ela ganhando), a outra é atrás do rival que ficou para trás
+    const lara = alive.includes(player) && state === "race", outros = alive.filter((r) => r !== player);
+    const last = D.turn && lara ? player : outros.length ? outros.reduce((a, b) => (b.z < a.z ? b : a)) : null;
+    if (D.mode === "morto") {
+      D.t -= dt; D.speed = 0;
+      if (D.t > 55) D.z = Math.max(D.z, player.z + 1700);   // cai ao lado dela, bem à vista
+      if (D.t <= 0) { setRex(); D.mode = "rest"; D.t = 260; D.z = player.z - 9000; if (state === "race") msg("Agora vem o dino " + DINOC[rexIx].n + "!", DINOC[rexIx].txt, 90); }
+      return;
+    }
     if (D.mode === "wait" || D.mode === "rest") {
       D.t -= dt;
       if (last) D.speed = clamp(last.speed * 0.9 + (last.z - (D.mode === "wait" ? 3500 : 5000) - D.z) * 0.02, 0, 120);
       if (D.t <= 0 && last) {
         D.mode = "chase";
         if (state === "race") {
-          sfx.roar();
           if (!D.introDone) {
+            sfx.roar();   // o rugido é só um por corrida, para continuar assustador
             D.introDone = true; D.introT = 150; shake = Math.max(shake, 14);
             for (let i = 0; i < 60; i++) addP(Math.random() * W, H, (Math.random() - 0.5) * 8, -6 - Math.random() * 9, 70, DEBRIS[i % DEBRIS.length], 4 + Math.random() * 7, true);
           }
@@ -777,7 +787,7 @@
       else {
         D.target = last;
         const gap = last.z - D.z;
-        D.speed = gap > 3500 ? last.speed * 1.3 + 10 : Math.max(last.speed + CC.dino, 25);
+        D.speed = gap > 3500 ? last.speed * 1.3 + 10 : Math.max(last.speed + CC.dino + (last === player ? 3 : 1), 25);
         D.x += (last.x - D.x) * Math.min(1, 0.04 * dt);
         if (gap < 200 && last.jumpH < 150 && !(D.introT > 0)) {
           if (last.starT > 0) {
@@ -790,7 +800,7 @@
     } else if (D.mode === "eat") {
       D.t -= dt;
       D.speed = 0;
-      if (D.t <= 0) { D.mode = "rest"; D.t = 420; D.z -= 2500; }
+      if (D.t <= 0) { D.mode = "rest"; D.t = 200; D.z -= 2500; }
     }
     D.z += D.speed * dt;
     D.step += D.speed * dt;
@@ -808,10 +818,93 @@
   function eatRacer(r) {
     dino.mode = "eat"; dino.t = 110; dino.anim = 40;
     r.eatenT = 110; r.speed = 0; r.item = null; r.roulT = 0; r.boostT = 0; r.driftT = 0; r.driftLvl = 0;
+    dino.turn = !r.isPlayer;
     if (state !== "race") return;
     sfx.chomp();
-    if (r.isPlayer) { shake = 12; loseCoins(r); }
+    if (r.isPlayer) enterBelly(r);
     else msg("🦖 NHAC! Comeu " + (r.ch.fem ? "a " : "o ") + r.name + "!", "#ff9f43", 70);
+  }
+
+  /* ---------------- Dentro da barriga ----------------
+     A Lara fica em pé no kart, de costas, com o canhãozinho na mão ESQUERDA (lado esquerdo da tela).
+     Apertar atira; segurar também. A barriga perde força, explode, ela sai voando e o dino morre.
+     Os rivais andam devagar enquanto isso. Ninguém fica preso: se ela não atirar, depois de um
+     tempo a personagem atira sozinha. */
+  const DINOC = [
+    { n: "VERDE", txt: "#a6f07c", c: { f: "#5aa03c", t: "#7cc455", s: "#3d7a29", d: "#2f5e20", belly: "#c9d98a" } },
+    { n: "AZUL", txt: "#8fd0ff", c: { f: "#2f8fe0", t: "#6cc0ff", s: "#1d64ab", d: "#144a82", belly: "#cfeaff" } },
+    { n: "VERMELHO", txt: "#ff8d7a", c: { f: "#e0402f", t: "#ff7d68", s: "#a52a20", d: "#7a1a16", belly: "#ffd2b8" } },
+    { n: "AMARELO", txt: "#ffe14d", c: { f: "#f2b81f", t: "#ffdf6b", s: "#bd8412", d: "#8f5f0a", belly: "#fff3c4" } },
+    { n: "ROXO", txt: "#cfa6ff", c: { f: "#8a4fd6", t: "#b98af5", s: "#6232a3", d: "#47227c", belly: "#e6d3ff" } },
+    { n: "ROSA", txt: "#ffb0d2", c: { f: "#f0609f", t: "#ff9ec8", s: "#b93d76", d: "#8c2a58", belly: "#ffe0ee" } },
+    { n: "LARANJA", txt: "#ffb066", c: { f: "#f07f22", t: "#ffb066", s: "#b85a10", d: "#86400a", belly: "#ffe4c2" } },
+    { n: "ARCO-ÍRIS", txt: "#ffffff", c: { get f() { return rbow(0, 52); }, get t() { return rbow(25, 70); }, get s() { return rbow(-20, 40); }, get d() { return rbow(-40, 28); }, belly: "#fff7d8" } },
+  ];
+  function rbow(o, l) { return "hsl(" + ((Math.floor(nowMs * 0.09) + o + 360) % 360) + ",85%," + l + "%)"; }
+  let REX = DINOC[0].c, rexIx = 0, belly = null, killT = 0;
+  function setRex() { rexIx = (save.dinoIx | 0) % DINOC.length; REX = DINOC[rexIx].c; }
+  setRex();
+  function enterBelly(r) {
+    dino.t = 1e9; r.eatenT = 1e9; r.glide = false; r.jumpH = 0; r.jumpV = 0; r.trickA = 0; r.spinT = 0;
+    shake = 12; vib([80, 50, 80]);
+    const max = [12, 16, 20][CCS.indexOf(CC)] || 12;
+    belly = { t: 0, ph: "nhac", p: 0, hp: max, max, cd: 0, idle: 0, hold: null, shots: [], goo: [], kick: 0, hit: 0, n: 0, tx: 0, ty: 0, ox: 0, oy: 0 };
+  }
+  // onde fica cada coisa na tela
+  function bellyGeo() {
+    const u = Math.min(W, H), b = belly, cx = W * (W > H ? 0.7 : 0.56), fy = H * 0.86;
+    const k = { u, cx, fy, head: fy - u * 0.36, gx: cx - u * 0.3, gy: fy - u * 0.2, tx: W * (W > H ? 0.42 : 0.5) + b.ox * u, ty: H * 0.38 + b.oy * u };
+    k.a = Math.atan2(k.ty - k.gy, k.tx - k.gx);
+    k.mx = k.gx + Math.cos(k.a) * u * 0.27; k.my = k.gy + Math.sin(k.a) * u * 0.27;
+    return k;
+  }
+  function bellyShoot() {
+    const b = belly;
+    if (!b || b.ph !== "luta" || b.cd > 0 || b.shots.length >= b.hp) return;
+    b.cd = 6; b.idle = 0; b.kick = 1; b.shots.push({ k: 0, c: ["#ffe14d", "#7fe7ff", "#ff9bd2"][b.n++ % 3] });
+    tone(620 + Math.random() * 120, 0.12, "square", 0.07, 0, 190); if (AC) noiseAt(AC.currentTime, 0.07, 0.1, 1500);
+  }
+  function updateBelly(dt) {
+    const b = belly, g = bellyGeo();
+    b.t += dt; b.p += dt; b.cd -= dt; b.idle += dt; b.kick = Math.max(0, b.kick - 0.12 * dt); b.hit = Math.max(0, b.hit - 0.09 * dt);
+    // o ponto fraco passeia pela barriga
+    const wx = Math.sin(b.t * 0.024) * 0.2, wy = Math.sin(b.t * 0.037) * 0.07; b.ox = wx; b.oy = wy;
+    if (b.ph === "nhac" && b.p > 26) { b.ph = "luta"; b.p = 0; b.idle = 0; }
+    if (b.ph === "luta") {
+      if (b.hold !== null || pad.gas) { if (b.cd <= -4) bellyShoot(); }
+      if (b.idle > 420 && b.cd <= -8) { const i = b.idle; bellyShoot(); b.idle = i; }
+      if (Math.floor(b.t / 48) !== Math.floor((b.t - dt) / 48)) { tone(58, 0.16, "sine", 0.22); tone(50, 0.16, "sine", 0.16, 0.16); }
+      for (const q of b.shots) {
+        q.k += dt / 9;
+        if (q.k >= 1) {
+          b.hp--; b.hit = 1; shake = Math.max(shake, 5); vib(18);
+          tone(210 + Math.random() * 60, 0.13, "sine", 0.2, 0, 80);
+          for (let i = 0; i < 9; i++) { const a = Math.random() * 6.3, v = g.u * (0.006 + Math.random() * 0.016); b.goo.push({ x: g.tx, y: g.ty, vx: Math.cos(a) * v, vy: Math.sin(a) * v - g.u * 0.006, r: g.u * (0.008 + Math.random() * 0.02), life: 45, c: i % 3 }); }
+        }
+      }
+      b.shots = b.shots.filter((q) => q.k < 1);
+      if (b.hp <= 0) { b.ph = "boom"; b.p = 0; b.shots = []; sfx.kaboom(); vib([60, 40, 160]); }
+    } else if (b.ph === "boom") {
+      shake = Math.max(shake, 14);
+      if (b.p > 52) { leaveBelly(); return; }
+    }
+    for (const q of b.goo) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += g.u * 0.0009 * dt; q.life -= dt; }
+    b.goo = b.goo.filter((q) => q.life > 0);
+  }
+  function leaveBelly() {
+    const P = player, D = dino, dead = DINOC[rexIx];
+    // o dedo que estava atirando volta a dirigir
+    if (belly.hold !== null && belly.hold !== "mouse" && belly.hold !== "key" && steerId === null) steerId = belly.hold;
+    belly = null; targetNX = 0;
+    P.eatenT = 0; P.x = 0; P.steerX = 0; P.speed = 26; P.boostT = 110; P.starT = Math.max(P.starT, 130); flash = 16; shake = 16;
+    D.mode = "morto"; D.t = 130; D.z = P.z + 1700; D.x = 0.95; D.anim = 0;
+    save.dinos |= 1 << rexIx; save.dinoIx = ((save.dinoIx | 0) + 1) % DINOC.length; mis.dinos = (mis.dinos | 0) + 1; killT = 190;
+    const all = save.dinos === (1 << DINOC.length) - 1;
+    if (all) { save.dinos = 0; P.got += 200; rainT = 520; }
+    persist();
+    msg(all ? "TODAS AS CORES! +200 🪙" : "DINO " + dead.n + " DERROTADO!", dead.txt, 120);
+    sfx.win(); spawnConfetti(50);
+    for (let i = 0; i < 18; i++) dropCoin(P.z + 1100 + i * 230, Math.sin(i * 0.5) * 0.5, 300 + i * 25, i % 6 === 5 ? 1 : 0);
   }
 
   function vib(p) { try { if (!save.muted && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* ok */ } }
@@ -863,6 +956,7 @@
   }
 
   function physics(r, dt) {
+    if (belly && r === player) { r.speed = 0; return; }
     if (r.eatenT > 0) {
       // dentro da barriga do dinossauro: parado, e os outros passam
       r.eatenT -= dt;
@@ -1168,7 +1262,9 @@
       aiSteer(player, dt);
     }
     for (const k of karts) aiSteer(k, dt);
-    for (const r of racers) if (!(r === player && secret)) physics(r, dt);
+    if (killT > 0) killT -= dt;
+    if (belly) updateBelly(dt);
+    for (const r of racers) if (!(r === player && secret)) physics(r, belly && r !== player ? dt * 0.35 : dt);
     if (secret) updateSecret(dt);
     for (const r of racers) if (!(r === player && secret)) pickups(r);
     for (const r of racers) itemLogic(r, dt);
@@ -1327,6 +1423,7 @@
 
   function draw() {
     if (secret) { drawSecret(); drawHUD(); return; }
+    if (belly && belly.ph !== "nhac") { drawBelly(); return; }
     ctx.save();
     if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     if (Math.abs(camRoll) > 0.001) { ctx.translate(W / 2, HOR); ctx.rotate(camRoll); ctx.scale(1.035, 1.035); ctx.translate(-W / 2, -HOR); }
@@ -1567,9 +1664,13 @@
         const D = o.ref, sz = Math.min(o.F * 2.6 * KW, H * 0.9);
         const bob = Math.abs(Math.sin(D.step * 0.004)) * sz * 0.06;
         shadow(o.x, o.y, sz * 0.38);
-        ctx.save();
-        ctx.translate(o.x, o.y - bob);
-        ctx.restore();
+        if (D.mode === "morto") { // cambaleia, cai de lado e some numa nuvem de confete
+          const e = 130 - D.t, q = ease(clamp((e - 14) / 26, 0, 1)), z = sz * 0.75;
+          ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(q * 1.45 + Math.sin(e * 0.7) * 0.06 * (1 - q)); ctx.scale(-1, 1); drawRexSide(0, 0, z, 0.6, 1, clamp(D.t / 25, 0, 1));
+          ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(2, z * 0.035); ctx.beginPath(); ctx.moveTo(z * 0.4, -z * 1.1); ctx.lineTo(z * 0.52, -z * 0.98); ctx.moveTo(z * 0.52, -z * 1.1); ctx.lineTo(z * 0.4, -z * 0.98); ctx.stroke(); ctx.restore();
+          for (let i = 0; i < 3; i++) { const a = nowMs * 0.006 + i * 2.1; ctx.fillStyle = "#ffe14d"; sparkle(o.x + z * q * 0.9 - z * 0.45 * (1 - q) + Math.cos(a) * z * 0.28, o.y - z * (1.25 - q * 0.75) + Math.sin(a) * z * 0.08, z * 0.08, a); }
+          return;
+        }
         drawRexSide(o.x, o.y - bob, sz * 0.75, D.step * 0.004, o.x < W / 2 ? 1 : -1);
         if (D.anim > 0) drawEmo("💥", o.x - sz * 0.25, o.y - sz * 0.6, sz * 0.35);
       } else if (o.kind === "dcoin") {
@@ -2001,7 +2102,7 @@
       const g = ctx.createLinearGradient(0, HOR - H * 0.03, 0, HOR); g.addColorStop(0, th.sea); g.addColorStop(1, "#9be4f4"); ctx.fillStyle = g; ctx.fillRect(-60, HOR - H * 0.03, W + 120, H * 0.03 + 3);
       ctx.fillStyle = "rgba(255,255,255,0.65)"; for (let i = 0; i < 16; i++) { const y = HOR - H * 0.028 + vary(i) * H * 0.026; ctx.fillRect(((vary(i * 3) * W + nowMs * 0.006 * (1 + vary(i))) % (W + 40)) - 20, y, W * 0.05 * Math.abs(Math.sin(nowMs * 0.001 + i)), 1.4); }
     }
-    if (T.dino && !(dino && (dino.mode === "chase" || dino.mode === "eat"))) {
+    if (T.dino && !(dino && (dino.mode === "chase" || dino.mode === "eat" || dino.mode === "morto"))) {
       // o T-Rex gigante passeando atrás dos morros
       const rs = H * 0.26, k = ((nowMs + rexBgShift) * 0.000025) % 1.4 - 0.2;
       const step = Math.abs(Math.sin(nowMs * 0.004)) * rs * 0.03;
@@ -2152,7 +2253,7 @@
       outlined(raceLabel, W / 2, H * 0.45, clamp(u * 0.055, 15, 30));
       if (n <= 2) outlined("Toque na tela: largada turbo! 🚀", W / 2, H * 0.505, clamp(u * 0.042, 13, 22), "#ffe14d");
       drawMissions(u);
-      if (T.dino) outlined("🦖 Fuja do dinossauro!", W / 2, H * 0.565, clamp(u * 0.04, 12, 22), "#ffffff");
+      if (T.dino) outlined("🦖 Vem aí o dino " + DINOC[rexIx].n + "!", W / 2, H * 0.565, clamp(u * 0.04, 12, 22), "#ffffff");
     }
 
     // dinossauro vindo atrás da Lara
@@ -2170,7 +2271,8 @@
       }
     }
     if (dino && dino.introT > 0 && state === "race") drawRexIntro(u);
-    if (player.eatenT > 0) drawChomp(u);
+    if (belly) drawChomp(u);
+    if (killT > 0 && state === "race") drawDinoStrip(H * (W > H ? 0.42 : 0.375), u, clamp(killT / 25, 0, 1));
 
     // mensagens grandes
     if (msgT > 0 && msgText) {
@@ -2201,23 +2303,120 @@
     });
   }
 
-  // NHAC! A boca do dinossauro fecha, a Lara fica um pouquinho na barriga e sai
+  // NHAC! A boca do dinossauro fecha na tela toda e a Lara cai na barriga
   function drawChomp(u) {
-    const e = 110 - player.eatenT;
-    const c = e < 22 ? e / 22 : e > 92 ? Math.max(0, (110 - e) / 18) : 1;
-    const jaw = c * H * 0.5;
-    if (c >= 1) {
-      ctx.fillStyle = "#7a2a3a";
-      ctx.fillRect(0, 0, W, H);
-      drawEmo("🦖", W / 2, H * 0.5, u * 0.35);
-      outlined("NHAC!", W / 2, H * 0.3, clamp(u * 0.13, 32, 80), "#ffe14d", "#2b1d4a");
-      outlined("Na barriga do dinossauro...", W / 2, H * 0.62, clamp(u * 0.05, 15, 26), "#ffffff", "#2b1d4a");
-      return;
-    }
-    // a boca enorme do T-Rex fechando na tela toda
-    const S = Math.max(W * 1.1, H * 0.75);
+    const c = clamp(belly.p / 22, 0, 1), S = Math.max(W * 1.1, H * 0.75);
     drawRex(W / 2, H * 0.42 - S * 0.18 * (1 - c), S, 1 - c, nowMs * 0.06);
-    void jaw;
+    outlined("NHAC!", W / 2, H * 0.2, clamp(u * 0.16, 40, 100) * (0.7 + 0.3 * c), "#ffe14d", "#2b1d4a");
+  }
+
+  // carinha de dino da coleção; apagada = ainda falta
+  function dinoIcon(x, y, s, i, on, now) {
+    const C = DINOC[i].c; ctx.save(); ctx.translate(x, y); if (now) ctx.scale(1 + Math.sin(nowMs * 0.012) * 0.1, 1 + Math.sin(nowMs * 0.012) * 0.1);
+    if (!on && !now) ctx.globalAlpha *= 0.35;
+    ctx.fillStyle = on || now ? C.d : "#8a84a0"; for (let k = -1; k <= 1; k++) ctx.fillRect(k * s * 0.28 - s * 0.09, -s * 0.6, s * 0.18, s * 0.2);
+    ctx.fillStyle = on || now ? C.f : "#a7a2ba"; roundRect(-s * 0.48, -s * 0.46, s * 0.96, s * 0.9, s * 0.16); ctx.fill();
+    ctx.fillStyle = on || now ? C.t : "#bdb9cc"; roundRect(-s * 0.42, -s * 0.42, s * 0.84, s * 0.18, s * 0.08); ctx.fill();
+    ctx.fillStyle = "#fffdf0"; for (let k = -2; k <= 2; k++) ctx.fillRect(k * s * 0.17 - s * 0.05, s * 0.22, s * 0.1, s * 0.13);
+    if (on) { ctx.strokeStyle = "#1a1026"; ctx.lineWidth = Math.max(1.5, s * 0.08); for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(d * s * 0.22 - s * 0.09, -s * 0.15); ctx.lineTo(d * s * 0.22 + s * 0.09, s * 0.05); ctx.moveTo(d * s * 0.22 + s * 0.09, -s * 0.15); ctx.lineTo(d * s * 0.22 - s * 0.09, s * 0.05); ctx.stroke(); } }
+    else { ctx.fillStyle = "#1a1026"; for (const d of [-1, 1]) ctx.fillRect(d * s * 0.22 - s * 0.06, -s * 0.14, s * 0.12, s * 0.17); }
+    ctx.restore();
+  }
+  function drawDinoStrip(y, u, al) {
+    const n = DINOC.length, gap = Math.min(W * 0.105, 52), s = gap * 0.78, x0 = W / 2 - ((n - 1) * gap) / 2;
+    ctx.save(); ctx.globalAlpha = al; ctx.fillStyle = "rgba(43,29,74,0.72)"; roundRect(x0 - gap * 0.7, y - gap * 0.62, gap * (n + 0.4), gap * 1.2, gap * 0.4); ctx.fill();
+    for (let i = 0; i < n; i++) dinoIcon(x0 + i * gap, y + s * 0.06, s, i, !!(save.dinos & (1 << i)), !!belly && i === rexIx);
+    ctx.restore();
+  }
+
+  // o canhãozinho de estrelas: cano para +x, empunhadura na mão dela
+  function drawBlaster(u, kick, glow) {
+    ctx.save(); ctx.translate(-kick * u * 0.035, 0);
+    const G = (y0, y1, a, b) => { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
+    ctx.strokeStyle = "#2b1d4a"; ctx.lineWidth = u * 0.012; ctx.lineJoin = "round";
+    ctx.fillStyle = "#5a3aa8"; roundRect(-u * 0.035, 0, u * 0.06, u * 0.11, u * 0.02); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = G(-u * 0.07, u * 0.05, "#c08bff", "#6a35c9"); roundRect(-u * 0.12, -u * 0.07, u * 0.25, u * 0.115, u * 0.045); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = G(-u * 0.05, u * 0.03, "#fff0a0", "#f0a800"); roundRect(u * 0.1, -u * 0.048, u * 0.13, u * 0.07, u * 0.016); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ff5d8f"; roundRect(u * 0.215, -u * 0.066, u * 0.05, u * 0.106, u * 0.02); ctx.fill(); ctx.stroke();
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = Math.floor(nowMs / 90 + i) % 3 === 0 || glow ? "#d8ffe0" : "#4be07a"; circle(-u * 0.07 + i * u * 0.06, -u * 0.014, u * 0.018); }
+    if (kick > 0.4) { ctx.fillStyle = "#fff6c0"; sparkle(u * 0.31, -u * 0.012, u * 0.1 * kick, nowMs * 0.02); }
+    ctx.restore();
+  }
+
+  function drawBelly() {
+    const b = belly, k = bellyGeo(), u = k.u, t = b.t, R = REX, dmg = 1 - b.hp / b.max, br = Math.sin(t * 0.065) * 0.02 + b.hit * 0.03, M = Math.max(W, H);
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    // paredes da barriga, da cor do dinossauro, respirando
+    ctx.fillStyle = R.d; ctx.fillRect(-30, -30, W + 60, H + 60);
+    for (let i = 6; i >= 0; i--) {
+      const q = 0.2 + i * 0.145, y = H * 0.4, rx = Math.max(W * 0.5, u * 0.5) * q * 1.75 * (1 + br * (i % 2 ? 1 : -1)), ry = H * 0.5 * q * 1.6 * (1 + br);
+      ctx.fillStyle = i === 0 ? R.belly : i === 2 ? R.t : i % 2 ? R.s : R.f; ctx.beginPath();
+      for (let a = 0; a <= 40; a++) { const an = (a / 40) * Math.PI * 2, w = 1 + Math.sin(an * 5 + i * 1.7 + t * 0.03) * 0.045; ctx[a ? "lineTo" : "moveTo"](W / 2 + Math.cos(an) * rx * w, y + Math.sin(an) * ry * w); }
+      ctx.fill();
+    }
+    const pk = ctx.createRadialGradient(W / 2, H * 0.38, 0, W / 2, H * 0.42, M * 0.62); pk.addColorStop(0, "rgba(255,255,240,0.5)"); pk.addColorStop(0.3, "rgba(255,255,220,0.12)"); pk.addColorStop(0.65, "rgba(20,0,40,0.1)"); pk.addColorStop(1, "rgba(20,0,40,0.6)");
+    ctx.fillStyle = pk; ctx.fillRect(-30, -30, W + 60, H + 60);
+    // ponto fraco: um galo que incha e racha a cada tiro
+    {
+      const r = u * (0.115 + dmg * 0.05) * (1 + b.hit * 0.22 + Math.sin(t * 0.13) * 0.04);
+      ctx.save(); ctx.translate(k.tx, k.ty);
+      ctx.fillStyle = "rgba(255,240,150,0.28)"; circle(0, 0, r * 1.5); ctx.fillStyle = "rgba(60,0,30,0.35)"; circle(0, r * 0.12, r * 1.12);
+      const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.1); g.addColorStop(0, "#ffe0d8"); g.addColorStop(0.4, b.hit > 0.5 ? "#ffffff" : "#ff6b7d"); g.addColorStop(1, "#b0142f"); ctx.fillStyle = g; circle(0, 0, r);
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = r * 0.12; ctx.beginPath(); ctx.arc(0, 0, r * 0.66, 0, 7); ctx.stroke(); Cofre.star(ctx, 0, 0, r * 0.38, r * 0.17); ctx.fillStyle = "#ffe14d"; ctx.fill();
+      ctx.strokeStyle = "#fffbd0"; ctx.lineCap = "round"; const nc = Math.floor(dmg * 9.9);
+      for (let i = 0; i < nc; i++) { const a = i * 2.4 + 0.5, l = r * (1.2 + vary(i) * 1.6 * (0.4 + dmg)); ctx.lineWidth = u * 0.012 * (0.6 + dmg); ctx.beginPath(); ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a + 0.18) * (r + l * 0.45), Math.sin(a + 0.18) * (r + l * 0.45)); ctx.lineTo(Math.cos(a - 0.05) * (r + l), Math.sin(a - 0.05) * (r + l)); ctx.stroke(); }
+      ctx.restore();
+    }
+    // coisas que ele já engoliu, boiando no suco da barriga
+    const ay = H * 0.83, wave = (x, o) => ay + Math.sin(x * 0.018 + t * 0.05 + o) * u * 0.012;
+    [["🦴", 0.12, 0.11], ["👟", 0.88, 0.1], ["🐟", 0.3, 0.085], ["🍌", 0.76, 0.08]].forEach(([e, x, z], i) => { ctx.save(); ctx.translate(W * x, wave(W * x, 0) + u * 0.02); ctx.rotate(Math.sin(t * 0.04 + i * 2) * 0.3); drawEmo(e, 0, u * z * 0.5, u * z); ctx.restore(); });
+    // a personagem em pé no kart, de costas
+    const P = player, bob = Math.sin(t * 0.05) * u * 0.01, girl = P.ch.back.type === "girl", skin = girl ? "#f7c9a3" : P.ch.back.c, cloth = girl ? "#ff5d8f" : P.dark, kw = u * 0.42;
+    ctx.save(); ctx.translate(k.cx, k.fy + bob);
+    ctx.save(); ctx.translate(0, u * 0.13); ctx.drawImage(kartBody(P.body, P.dark), -kw * 160 / 240, -kw * 220 / 240, kw * 320 / 240, kw); ctx.restore();
+    ctx.lineCap = "round"; ctx.strokeStyle = skin; ctx.lineWidth = u * 0.045;
+    for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(d * u * 0.035, -u * 0.14); ctx.lineTo(d * u * 0.045, -u * 0.05); ctx.stroke(); }
+    // braço direito no equilíbrio, braço esquerdo segurando o canhão
+    const hx2 = k.gx - k.cx, hy2 = k.gy - k.fy, sh = -u * 0.225;
+    ctx.lineWidth = u * 0.04; ctx.beginPath(); ctx.moveTo(u * 0.07, sh); ctx.quadraticCurveTo(u * 0.17, sh + u * 0.04, u * 0.17, sh - u * 0.05 + Math.sin(t * 0.12) * u * 0.012); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-u * 0.07, sh); ctx.quadraticCurveTo(-u * 0.17, sh + u * 0.08, hx2, hy2 + u * 0.045); ctx.stroke();
+    ctx.fillStyle = cloth; ctx.beginPath(); ctx.moveTo(-u * 0.075, -u * 0.26); ctx.lineTo(u * 0.075, -u * 0.26); ctx.lineTo(u * 0.125, -u * 0.1); ctx.quadraticCurveTo(0, -u * 0.075, -u * 0.125, -u * 0.1); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.3)"; ctx.fillRect(-u * 0.105, -u * 0.125, u * 0.21, u * 0.014);
+    const hw = u * 0.34, hh = hw * 0.62; ctx.save(); ctx.translate(0, -u * 0.36 + hh * 1.34); ctx.beginPath(); ctx.rect(-u, -u * 2, u * 2, u * 2 - hh * 0.92); ctx.clip(); drawPilot(P, hw, hh, false); ctx.restore();
+    ctx.restore();
+    // canhão na mão esquerda
+    ctx.save(); ctx.translate(k.gx, k.gy + bob); ctx.rotate(k.a); if (Math.cos(k.a) < 0) ctx.scale(1, -1); drawBlaster(u, b.kick, b.hold !== null); ctx.fillStyle = skin; circle(-u * 0.003, u * 0.052, u * 0.031); ctx.restore();
+    // tiros e gosma da cor dele
+    for (const q of b.shots) { const x = lerp(k.mx, k.tx, q.k), y = lerp(k.my, k.ty, q.k); for (let i = 3; i >= 0; i--) { ctx.globalAlpha = 1 - i * 0.24; ctx.fillStyle = i ? q.c : "#ffffff"; circle(lerp(k.mx, k.tx, Math.max(0, q.k - i * 0.07)), lerp(k.my, k.ty, Math.max(0, q.k - i * 0.07)), u * (0.03 - i * 0.005)); } ctx.globalAlpha = 1; Cofre.star(ctx, x, y, u * 0.035, u * 0.015); ctx.fillStyle = q.c; ctx.fill(); }
+    for (const q of b.goo) { ctx.globalAlpha = clamp(q.life / 18, 0, 1); ctx.fillStyle = q.c === 0 ? R.t : q.c === 1 ? R.f : "#ff7d95"; circle(q.x, q.y, q.r); } ctx.globalAlpha = 1;
+    // suco da barriga na frente do kart, com bolhas
+    for (const [o, c, dy] of [[0, "rgba(170,235,60,0.62)", 0.075], [2.4, "rgba(120,205,40,0.8)", 0.115]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-30, H + 40); for (let x = -30; x <= W + 30; x += 14) ctx.lineTo(x, wave(x, o) + u * dy); ctx.lineTo(W + 30, H + 40); ctx.fill(); }
+    ctx.fillStyle = "rgba(240,255,180,0.75)"; for (let i = 0; i < 12; i++) { const z = (t * 0.008 + vary(i)) % 1; circle(vary(i * 3) * W, H - z * (H - ay - u * 0.06), u * (0.006 + vary(i * 7) * 0.013) * (1 - z * 0.4)); }
+    ctx.restore();
+
+    if (b.ph === "luta") {
+      // força da barriga
+      const bw = Math.min(W * 0.6, 340), bx = (W - bw) / 2, by = Math.max(18, H * 0.035), bh = clamp(u * 0.055, 18, 28);
+      ctx.fillStyle = "rgba(43,29,74,0.8)"; roundRect(bx - 5, by - 5, bw + 10, bh + 10, bh * 0.7); ctx.fill(); ctx.fillStyle = "#5a1626"; roundRect(bx, by, bw, bh, bh / 2); ctx.fill();
+      ctx.fillStyle = b.hit > 0.6 ? "#ffffff" : "#ff5b4d"; roundRect(bx, by, Math.max(bh, bw * b.hp / b.max), bh, bh / 2); ctx.fill();
+      outlined("DINO " + DINOC[rexIx].n, W / 2, by + bh * 0.54, bh * 0.68, DINOC[rexIx].txt, "#2b1d4a");
+      drawDinoStrip(by + bh + Math.min(W * 0.105, 52) * 0.9, u, 1);
+      if (b.p < 70 || b.idle > 55) {
+        const z = fitFont("APERTE A ARMA!", clamp(u * 0.1, 26, 60), W * (W > H ? 0.4 : 0.86)) * (1 + Math.sin(nowMs * 0.012) * 0.05);
+        outlined("APERTE A ARMA!", W > H ? W * 0.24 : W / 2, H * (W > H ? 0.68 : 0.575), z, "#ffe14d", "#2b1d4a");
+        const rr = u * (0.15 + 0.03 * Math.sin(nowMs * 0.012)); ctx.strokeStyle = "rgba(255,225,77,0.95)"; ctx.lineWidth = u * 0.014; ctx.beginPath(); ctx.arc(k.gx, k.gy, rr, 0, 7); ctx.stroke();
+        drawEmo("👆", k.gx - u * 0.02, k.gy + u * (0.22 + 0.025 * Math.sin(nowMs * 0.02)), u * 0.13);
+      }
+      outlined(P.rank + "º", W - 16, H - u * 0.1, u * 0.12, P.rank === 1 ? "#ffd23f" : "#ffffff", "#2b1d4a", "right");
+    } else {
+      // rachou! a luz de fora entra e tudo explode
+      const q = clamp(b.p / 50, 0, 1); ctx.save(); ctx.translate(k.tx, k.ty); ctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 16; i++) { const a = i * 0.3927 + b.p * 0.012, w = 0.03 + q * 0.13; ctx.fillStyle = "rgba(255,240,170," + (0.25 + 0.5 * q) + ")"; quad(0, 0, Math.cos(a - w) * M * 1.4 * Math.min(1, q * 2), Math.sin(a - w) * M * 1.4 * Math.min(1, q * 2), Math.cos(a + w) * M * 1.4 * Math.min(1, q * 2), Math.sin(a + w) * M * 1.4 * Math.min(1, q * 2), 0, 0); }
+      ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = "#fffdf0"; circle(0, 0, u * 0.1 + q * q * q * M * 1.2); ctx.restore();
+      if (q < 0.92) outlined("BUUUM!", W / 2, H * 0.5, clamp(u * 0.2, 50, 130) * (0.7 + ease(clamp(q * 3, 0, 1)) * 0.4), "#ff5b4d", "#ffffff");
+    }
+    for (const f of confetti) { ctx.fillStyle = f.c; ctx.fillRect(f.x, f.y, f.s, f.s * 0.6); }
   }
 
   // a cabeçona do T-Rex logo atrás do kart da Lara, de boca aberta
@@ -2269,7 +2468,6 @@
     ctx.fillStyle = front;
     ctx.fillRect(x, y, w, h);
   }
-  const REX = { f: "#5aa03c", t: "#7cc455", s: "#3d7a29", d: "#2f5e20", belly: "#c9d98a" };
 
   // T-Rex gigante de bloquinhos, de frente (boca aberta = open de 0 a 1)
   function drawRex(cx, cy, S, open, t) {
@@ -2393,23 +2591,25 @@
   const pauseBtn = $("pause-btn");
   let itemKey = "";
   function syncButtons() {
-    const vis = (state === "race" || state === "count") && !secret;
+    const vis = (state === "race" || state === "count") && !secret && !belly;
     let icon = "", cls = "empty", n = "";
     if (vis && player.roulT > 0) { icon = ROULETTE[Math.floor(nowMs / 70) % ROULETTE.length]; cls = "rolling"; }
     else if (vis && player.item) { icon = ITEM_ICON[player.item]; cls = "ready"; n = player.itemN > 1 ? "x" + player.itemN : ""; }
-    const key = state + !!secret + "|" + icon + "|" + cls + "|" + n;
+    const key = state + !!secret + !!belly + "|" + icon + "|" + cls + "|" + n;
     if (key === itemKey) return;
     itemKey = key;
     itemBtn.className = (vis ? "" : "hidden ") + cls;
     itemIcon.textContent = icon;
     itemCount.textContent = n;
-    pauseBtn.classList.toggle("hidden", !(vis || state === "finish"));
+    pauseBtn.classList.toggle("hidden", !(vis || belly || state === "finish"));
   }
 
   /* ---------------- Controles --------------------------------------- */
   let steerId = null;
   function steerTo(cx) { targetNX = clamp(((cx / W) * 2 - 1) * 1.7, -1.35, 1.35); }
   let pressX = 0, pressY = 1e9;
+  // atira dentro da barriga ou usa o item, conforme o lugar
+  function acao() { if (belly) bellyShoot(); else if (state === "race" && !secret) useItem(player); }
   function onPress() {
     if (state === "count" && countT <= 2.05) rocketOK = true;
     if (state === "party" && party.t > (party.mini ? 40 : 150)) endParty();
@@ -2417,6 +2617,7 @@
   }
   canvas.addEventListener("touchstart", (e) => {
     e.preventDefault();
+    if (belly && state === "race") { belly.hold = e.changedTouches[0].identifier; bellyShoot(); return; }
     for (const t of e.changedTouches) if (steerId === null) { steerId = t.identifier; steerTo(t.clientX); }
     pressY = e.changedTouches[0].clientY;
     onPress();
@@ -2425,10 +2626,11 @@
     e.preventDefault();
     for (const t of e.changedTouches) if (t.identifier === steerId) steerTo(t.clientX);
   }, { passive: false });
-  const endTouch = (e) => { for (const t of e.changedTouches) if (t.identifier === steerId) steerId = null; };
+  const endTouch = (e) => { for (const t of e.changedTouches) { if (t.identifier === steerId) steerId = null; if (belly && belly.hold === t.identifier) belly.hold = null; } };
   canvas.addEventListener("touchend", endTouch);
   canvas.addEventListener("touchcancel", endTouch);
-  canvas.addEventListener("mousedown", (e) => { steerTo(e.clientX); pressY = e.clientY; onPress(); });
+  canvas.addEventListener("mouseup", () => { if (belly && belly.hold === "mouse") belly.hold = null; });
+  canvas.addEventListener("mousedown", (e) => { if (belly && state === "race") { belly.hold = "mouse"; bellyShoot(); return; } steerTo(e.clientX); pressY = e.clientY; onPress(); });
   canvas.addEventListener("mousemove", (e) => { if (e.buttons) steerTo(e.clientX); });
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
@@ -2439,7 +2641,8 @@
     if (k === "ArrowLeft" || k === "a") keyL = true;
     else if (k === "ArrowRight" || k === "d") keyR = true;
     else if (k === " " || k === "ArrowUp" || k === "x") {
-      if (state === "race" && !secret) useItem(player);
+      if (belly && state === "race") belly.hold = "key";
+      if (state === "race") acao();
       e.preventDefault();
     } else if (k === "Escape" || k === "p") {
       if (state === "pause") resume();
@@ -2450,10 +2653,11 @@
   window.addEventListener("keyup", (e) => {
     if (e.key === "ArrowLeft" || e.key === "a") keyL = false;
     if (e.key === "ArrowRight" || e.key === "d") keyR = false;
+    if (belly && belly.hold === "key") belly.hold = null;
   });
   itemBtn.addEventListener("pointerdown", (e) => {
     e.preventDefault();
-    if (state === "race" && !secret) useItem(player);
+    if (state === "race") acao();
     onPress();
   });
   pauseBtn.addEventListener("click", pause);
@@ -2478,11 +2682,11 @@
     pad.gas = b(0) || b(7);
     if (now.some((v) => v) || ax) pad.on = true;
     if (hit(1) || hit(5)) {
-      if (state === "race" && !secret) useItem(player);
+      if (state === "race") acao();
       ensureAudio();
       onPress();
     }
-    if (hit(0) || hit(7) || hit(2) || hit(3)) { ensureAudio(); pressY = hit(3) ? 0 : 1e9; onPress(); }
+    if (hit(0) || hit(7) || hit(2) || hit(3)) { ensureAudio(); if (belly && state === "race") bellyShoot(); pressY = hit(3) ? 0 : 1e9; onPress(); }
     if (hit(9)) { if (state === "pause") resume(); else if (state === "race" || state === "count") pause(); }
     pad.prev = now;
   }
@@ -3576,6 +3780,7 @@
       return segments[i].secret;
     },
     get secret() { return secret && secret.kind; },
+    get belly() { return belly; }, get rexIx() { return rexIx; }, save, engole() { dino.turn = true; dino.introDone = true; dino.introT = 0; eatRacer(player); }, atira: bellyShoot,
     get dino() { return dino && { mode: dino.mode, gap: Math.round(player.z - dino.z), target: dino.target && dino.target.name }; },
     dinoChase(gap) { dino.mode = "chase"; dino.z = player.z - gap; },
     toBomb() {
