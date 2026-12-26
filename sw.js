@@ -1,6 +1,6 @@
 /* Service Worker — "rede primeiro": sempre busca a versao mais nova quando
    tem internet, e usa a copia guardada so quando estiver offline. */
-const CACHE = "corrida-lara-v16-barriga";
+const CACHE = "corrida-lara-v17-barriga-hopper";
 const ASSETS = [
   "./",
   "./index.html",
@@ -13,6 +13,7 @@ const ASSETS = [
   "./hopper/",
   "./hopper/index.html",
   "./hopper/viagem.js",
+  "./hopper/barriga.js",
   "./hopper/game.js",
   "./hopper/icon.svg",
 ];

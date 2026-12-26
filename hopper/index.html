@@ -60,6 +60,10 @@
       .big-btn { padding: 8px 40px; font-size: 24px; } .chip { padding: 5px 12px; font-size: 16px; } .cofre-btn { padding: 5px 18px; font-size: 17px; }
     }
 
+    /* dentro da barriga só fica a cena; o botão de tiro some, mas continua valendo no mesmo lugar */
+    #wrap.barriga #hud, #wrap.barriga #bolt, #wrap.barriga #wpn, #wrap.venceu #wpn { visibility: hidden; }
+    #wrap.barriga #fire { opacity: 0; }
+
     /* ---------- HUD ---------- */
     #hud { position: absolute; left: 0; right: 0; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px;
       padding: max(10px, env(safe-area-inset-top)) 14px 0; pointer-events: none; }
@@ -170,6 +174,7 @@
 
   <script src="../cofre.js"></script>
   <script src="viagem.js"></script>
+  <script src="barriga.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

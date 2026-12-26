@@ -21,6 +21,8 @@
    - Ovos de dinossauro nos ninhos: chocam e o filhotinho entra na fila atrás da Lara.
    - Quando ela chega perto do gigante, o ovo do ninho dele racha e o FILHOTE vem defender:
      entra na frente dos tiros e dá cabeçada. Ele nunca se machuca: fica tonto e, no fim, vira amigo.
+   - Com pouca vida o gigante se enfurece e engole a Lara: ela sai atirando de dentro da barriga
+     (barriga.js). Cada gigante que morre, o próximo vem de outra cor: são 8, e a coleção fica salva.
    - Entre o Vulcão e a Neve, a viagem de foguete é jogável (viagem.js).
    ========================================================================== */
 (() => {
@@ -40,10 +42,11 @@
   const BOSS_HOME = 2.6;   // onde o chefão fica (ponta do focinho)
 
   const SAVE_KEY = "laraHopper.v2";
-  const save = { muted: false, best: 0, album: {}, wins: 0, fase: 0, arma: "star", amigos: {}, voo: 0 };
+  const save = { muted: false, best: 0, album: {}, wins: 0, fase: 0, arma: "star", amigos: {}, amigoCor: {}, voo: 0, corIx: 0, cores: 0 };
   try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || "{}")); } catch (e) { /* tudo bem */ }
   if (!save.album || typeof save.album !== "object") save.album = {};
   if (!save.amigos || typeof save.amigos !== "object") save.amigos = {};
+  if (!save.amigoCor || typeof save.amigoCor !== "object") save.amigoCor = {};
   const Cofre = window.Cofre;
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* tudo bem */ } }
 
@@ -587,6 +590,9 @@
   save.fase = clamp(save.fase | 0, 0, LEVELS.length);
   if (save.arma !== "mg") save.arma = "star";
   let LV = 0, LVL = LEVELS[0], TH = LVL.th, sel = Math.min(save.fase, LEVELS.length - 1);
+  // cor do gigante desta partida (o corpo muda; boca, dentes e olhos são os da fase)
+  let REXP = LVL.rex, corIx = 0;
+  function corDoLevel(ix, lv) { const c = barriga.CORES[ix % 8].c, o = Object.create(c); for (const k of ["mouth", "tongue", "tooth", "eye"]) o[k] = lv.rex[k]; return o; }
   function setLevel(i) {
     LV = clamp(i | 0, 0, LEVELS.length - 1); LVL = LEVELS[LV]; TH = LVL.th;
     MAZE_ROWS = LVL.rows; ZMAX = ARENA + MAZE_ROWS; START_Z = ZMAX - 2; BOSS_HP = LVL.hp;
@@ -693,7 +699,7 @@
   let state = "menu";   // menu | play | end
   let mode = "play";    // play | intro | catch | win
   let now = 0, last = 0, shake = 0, nStars = 0, kills = 0, paused = false, playT = 0;
-  let catchT = 0, chomped = false, spat = false, introT = 0, roared = false, winT = 0, endShown = false;
+  let catchT = 0, chomped = false, introT = 0, roared = false, winT = 0, endShown = false;
   let firing = false, fireCD = 0, burstN = 0, aimE = null, comboN = 0, comboT = 0, bumpSnd = 0;
   const lara = { x: 0, z: START_Z, fx: 0, fz: START_Z, hy: 0, fdx: 0, fdz: -1, hop: null, queue: null, path: null, dest: null, inv: 0, bump: 0, bdx: 0, bdz: 0, spin: 0, shootT: 0, idle: 0, px: 0, pz: START_Z, landT: 0 };
   const giant = { z: BOSS_HOME, boost: 0, gx: 0, ph: 0, open: 0.05, lift: 0, flash: 0 };
@@ -735,9 +741,13 @@
     // os que voam por cima das árvores
     const [airKind, airN] = LVL.air, gap = Math.floor((MAZE_ROWS - 12) / airN);
     for (let i = 0; i < airN; i++) enemies.push(mkEnemy(airKind, 0, ARENA + 7 + i * gap));
+    // cada bicho de uma cor: só repete depois que as oito já saíram
+    let bag = [];
+    for (const e of enemies) { if (!bag.length) bag = shuffle([0, 1, 2, 3, 4, 5, 6, 7]); const c = barriga.CORES[bag.pop()].c; e.pal = { get c() { return c.f; }, get d() { return c.s; }, l: c.belly }; }
   }
   function newGame() {
-    flushBank();
+    flushBank(); barriga.stop(); $("wrap").classList.remove("barriga", "venceu");
+    corIx = (save.corIx | 0) % 8; REXP = corDoLevel(corIx, LVL); boss.gulp = false;
     buildWorld();
     spawnEnemies();
     totalStars = stars.size + enemies.reduce((n, e) => n + DINOS[e.kind].stars * 2, 0);
@@ -752,7 +762,7 @@
     // os filhotes dos chefões que já viraram amigos vêm junto (menos o desta fase)
     for (const i of Object.keys(save.amigos)) if (+i !== LV && LEVELS[i] && pets.length < 3) addPet("filhote", 0, START_Z + 0.5, +i);
     mode = "play"; nStars = 0; kills = 0; shake = 0; playT = 0; comboN = 0; comboT = 0; burstN = 0; aimE = null;
-    catchT = 0; chomped = false; spat = false; introT = 0; roared = false; winT = 0; endShown = false;
+    catchT = 0; chomped = false; introT = 0; roared = false; winT = 0; endShown = false;
     bullets = []; frags = []; wparts = []; sparts = []; texts = []; flies = []; seen = {};
     raios = 0; zaps = []; stains = []; flashT = 0; boltT = 0;
     ptr = null; stickDir = null;
@@ -760,7 +770,7 @@
   }
 
   const kidHp = () => 4 + LV;
-  function addPet(kind, x, z, lv) { pets.push({ kind, lv, fx: x, fz: z, ph: Math.random() * 6, dir: 1, mv: 0, pop: 0.6 }); }
+  function addPet(kind, x, z, lv) { pets.push({ kind, lv, cor: kind === "filhote" ? save.amigoCor[lv] : null, fx: x, fz: z, ph: Math.random() * 6, dir: 1, mv: 0, pop: 0.6 }); }
   function flushBank() { if (bank && Cofre) Cofre.add(bank); bank = 0; }
 
   /* ---------------- Efeitos ---------------- */
@@ -932,12 +942,11 @@
     enemies = enemies.filter((e) => !near.includes(e));
     if (onBoss) {
       zap(giant.gx, giant.z - 0.6, 2.4);
-      boss.hp = Math.max(0, boss.hp - 5); giant.flash = 0.3;
+      ferirChefe(5); giant.flash = 0.3;
       giant.z = Math.max(BOSS_HOME - 0.6, giant.z - 0.5);
       blood(giant.gx, giant.z, 1.8, 14, LVL.blood || BLOOD, 3);
-      shatter(giant.gx, giant.z, 1.2, 1.2, 1.6, [LVL.rex.f, LVL.rex.s, "#ffe14d"], 10, 0.16);
+      shatter(giant.gx, giant.z, 1.2, 1.2, 1.6, [REXP.f, REXP.s, "#ffe14d"], 10, 0.16);
       if (kid && KID_UP[kid.st]) kidDizzy();
-      if (boss.hp <= 0) bossDown();
     }
   }
 
@@ -1025,19 +1034,26 @@
     }
     return false;
   }
+  // com 40% da vida ele se enfurece e vai engolir a Lara (é de dentro que ela acaba com ele)
+  function ferirChefe(n) {
+    if (boss.gulp || mode !== "play") return;
+    const piso = Math.ceil(BOSS_HP * 0.4);
+    boss.hp = Math.max(boss.hp - n, piso);
+    if (boss.hp <= piso) { boss.gulp = true; boss.gulpT = 0; rocks = []; sfx.snort(); shake = Math.max(shake, 12); addText("ELE VAI TE ENGOLIR!", { sx: 0.5, sy: 0.4, size: 40, col: "#ff5b4d", life: 1.3 }); }
+  }
   function hitBoss(b) {
-    if (giant.flash > 0) return;   // um machucado por vez (o super tiro não derruba ele num segundo)
-    boss.hp--;
+    if (giant.flash > 0 || boss.gulp) return;   // um machucado por vez (o super tiro não derruba ele num segundo)
+    ferirChefe(1);
     giant.flash = 0.12;
     giant.z = Math.max(BOSS_HOME - 0.6, giant.z - 0.16);
     sfx.bossHit(); shake = Math.max(shake, 4);
-    shatter(b.x, b.z, 0.3, 0.3, 1.6, [LVL.rex.f, LVL.rex.s, "#ffd23f"], 4, 0.12);
+    shatter(b.x, b.z, 0.3, 0.3, 1.6, [REXP.f, REXP.s, "#ffd23f"], 4, 0.12);
     if (b.mg) blood(b.x, giant.z, 1.5, 4, LVL.blood || BLOOD, 1);
-    if (boss.hp <= 0) bossDown();
   }
+  let corBits = 0;
   function bossDown() {
     boss.state = "dead";
-    const R = LVL.rex, cols = [R.f, R.s, R.d, R.belly, "#fffdf0", "#ffd23f", "#ff8fd0"];
+    const R = REXP, cols = [R.f, R.s, R.d, R.belly, "#fffdf0", "#ffd23f", "#ff8fd0"];
     for (let i = 0; i < 8; i++) shatter(giant.gx, giant.z - i * 0.75, 3.4, 4.0, 0.3, cols, 26, 0.24);
     for (let i = 0; i < 5; i++) blood(giant.gx + rand(-1.5, 1.5), giant.z - i * 0.9, 1 + i * 0.4, 14, LVL.blood || BLOOD, 5);
     sfx.bigBoom(); shake = 30; rumble(500, 1);
@@ -1045,7 +1061,10 @@
     // chuva de moedas do chefão
     for (let i = 0; i < 70; i++) wparts.push({ x: giant.gx + rand(-1.5, 1.5), z: giant.z - rand(0, 3), y: rand(0.5, 3.5), vx: rand(-5, 5), vz: rand(-1, 1.6), vy: rand(3, 11), g: 11, life: rand(1.2, 2.4), max: 2.4, s: 0.38, coin: Math.random() });
     gain(60, giant.gx, giant.z - 2, 1.5); rocks = [];
-    if (kid) { kid.st = "amigo"; kid.t = 0; save.amigos[LV] = 1; persist(); }
+    if (kid) { kid.st = "amigo"; kid.t = 0; save.amigos[LV] = 1; save.amigoCor[LV] = corIx; }
+    save.cores |= 1 << corIx; save.corIx = (corIx + 1) % 8; corBits = save.cores;
+    if (save.cores === 255) { save.cores = 0; gain(200, giant.gx, giant.z, 2); }   // completou as oito: recomeça a coleção
+    persist();
     mode = "win"; winT = 0; lara.queue = null; lara.path = null; lara.dest = null; lara.hop = null; lara.hy = 0; lara.spin = 0;
     musicStop();
   }
@@ -1056,7 +1075,7 @@
     lara.queue = null; lara.path = null; lara.dest = null; musicStop();
   }
   function startCatch() {
-    mode = "catch"; catchT = 0; chomped = false; spat = false;
+    mode = "catch"; catchT = 0; chomped = false;
     lara.queue = null; lara.path = null; lara.dest = null; lara.hop = null;
   }
   function giantWalk(dt, rate) {
@@ -1136,6 +1155,7 @@
       updateKid(dt);
       if (mode === "intro") updateIntro(dt);
       else if (mode === "catch") updateCatch(dt);
+      else if (mode === "barriga") barriga.update(dt);
       else if (mode === "win") updateWin(dt);
       else updateBoss(dt);
     }
@@ -1351,7 +1371,7 @@
     // o ovo do ninho racha e o filhote corre para a frente da mamãe
     if (kid.st === "egg" && introT >= 2.7) {
       kid.st = "corre"; kid.t = 0; sfx.crack(); sfx.power();
-      shatter(nest.x, nest.z, 0.6, 0.6, 0.2, ["#fffdf2", LVL.rex.f, LVL.rex.belly], 20, 0.15);
+      shatter(nest.x, nest.z, 0.6, 0.6, 0.2, ["#fffdf2", REXP.f, REXP.belly], 20, 0.15);
     }
     if (kid.st === "corre" && introT >= 3.5) { kid.st = "guarda"; kid.cd = 4.5; kid.alert = 1; sfx.squawk(); speak(TH.space ? "Não mexe com o meu pai!" : "Não mexe com a mamãe!", 2);
       addText(TH.space ? "NÃO MEXE COM MEU PAI!" : "NÃO MEXE COM A MAMÃE!", { sx: 0.5, sy: 0.56, size: 36, col: "#7dffb0", life: 1.9 }); }
@@ -1364,6 +1384,11 @@
 
   function updateBoss(dt) {
     if (boss.state !== "fight") return;
+    if (boss.gulp) {   // avisa um instante, escancara a boca e corre para cima dela
+      boss.gulpT += dt; giantFace(dt, 1, 0.2, 9); giantWalk(dt, 9);
+      if (boss.gulpT > 0.9) { giant.gx = lerp(giant.gx, lara.fx, 1 - Math.exp(-dt * 5)); giant.z += (lara.fz - giant.z) * Math.min(1, dt * 3.5); if (!lara.hop && (Math.hypot(lara.fz - giant.z, lara.fx - giant.gx) < 1.6 || boss.gulpT > 2.6)) startCatch(); }
+      return;
+    }
     updateRocks(dt);
     // acabou o raio no meio da luta? aparece outro lá perto dele
     if (raios === 0 && ![...bolts].some((k) => +k.split(",")[1] < ARENA)) {
@@ -1399,7 +1424,8 @@
     const K = kid; if (!K) return;
     K.t += dt; K.flash = Math.max(0, K.flash - dt); K.alert = Math.max(0, K.alert - dt); K.y = 0;
     const x0 = K.fx, z0 = K.fz, gz = Math.min(giant.z + 1.3, ARENA - 0.6), to = (x, z, v) => { const dx = x - K.fx, dz = z - K.fz, d = Math.hypot(dx, dz), m = Math.min(d, v * dt); if (d > 0.01) { K.fx += (dx / d) * m; K.fz += (dz / d) * m; } return d; };
-    if (K.st === "corre") { to(giant.gx, gz, 6); K.y = Math.abs(Math.sin(K.t * 9)) * 0.3; }
+    if ((boss.gulp || mode === "catch") && KID_UP[K.st]) { K.st = "guarda"; K.cd = 3; to(giant.gx + (giant.gx > 1 ? -2.4 : 2.4), giant.z + 0.3, 9); }   // sai da frente da bocona
+    else if (K.st === "corre") { to(giant.gx, gz, 6); K.y = Math.abs(Math.sin(K.t * 9)) * 0.3; }
     else if (K.st === "guarda") {
       K.fx += clamp(lara.fx - K.fx, -1, 1) * Math.min(1, dt * (2.4 + LV * 0.5)); K.fz += (gz - K.fz) * Math.min(1, dt * 5);
       if (mode === "play") K.cd -= dt;
@@ -1441,37 +1467,32 @@
       giant.z = lerp(giant.z, lara.fz + 0.35, 1 - Math.exp(-dt * 10));
       giant.gx = lerp(giant.gx, lara.fx, 1 - Math.exp(-dt * 10));
       giantFace(dt, 1, -0.6, 12);
-    } else if (catchT < 1.8) {
-      if (!chomped) {
-        chomped = true; sfx.chomp(); rumble(160, 0.8); shake = 20;
-        addText("NHAC!", { sx: 0.5, sy: 0.7, size: 64, col: "#fff", life: 1.1 });
-      }
-      const was = Math.sin((catchT - dt) * 14) > 0, is = Math.sin(catchT * 14) > 0;
-      if (was !== is && is) sfx.munch();
-      giant.open = 0.12 * Math.abs(Math.sin(catchT * 14));
-      giant.lift = lerp(giant.lift, -0.3 + Math.sin(catchT * 7) * 0.1, 1 - Math.exp(-dt * 6));
     } else {
-      if (!spat) {
-        spat = true;
-        // cospe a Lara de volta para a entrada do labirinto
-        const tz = ARENA + 1, tx = freeX(tz, lara.x);
-        lara.fx = giant.gx; lara.fz = giant.z;
-        startHop(tx, tz, 0.7, 2.8, "spit");
-        lara.inv = 1.8;
-        sfx.pop();
-        addText("BLÉ!", { sx: 0.5, sy: 0.6, size: 56, col: "#5cd97a", life: 1.1 });
+      if (!chomped) {
+        chomped = true; sfx.chomp(); rumble(160, 0.8); shake = 20; musicStop();
+        addText("NHAC!", { sx: 0.5, sy: 0.5, size: 72, col: "#ffe14d", life: 0.8 });
       }
-      giantFace(dt, 0.7, 0.3, 8);
-      giant.z = lerp(giant.z, BOSS_HOME, 1 - Math.exp(-dt * 3));
-      giantWalk(dt, -3);
+      giant.open = 0.12 * Math.abs(Math.sin(catchT * 14)); giant.lift = lerp(giant.lift, -0.3, 1 - Math.exp(-dt * 6));
+      if (catchT >= 1.15) {
+        // quanto mais vida ele ainda tinha, mais tiros a barriga aguenta
+        mode = "barriga"; texts = []; ptr = null; stickDir = null; shake = 0; $("wrap").classList.add("barriga");
+        barriga.start({ max: Math.round(10 + LV * 3 + 16 * clamp(boss.hp / BOSS_HP - 0.4, 0, 1)), cor: corIx, nome: LVL.bar + " " + barriga.CORES[corIx].n, fim: sairDaBarriga });
+        musicPlay(0, 1.45);
+      }
     }
-    if (catchT >= 2.6) mode = "play";
+  }
+  function sairDaBarriga() {
+    $("wrap").classList.remove("barriga"); $("wrap").classList.add("venceu");
+    lara.fx = lara.x; lara.fz = lara.z; lara.fdx = 0; lara.fdz = 1; boss.hp = 0; flashT = 0.28;
+    giant.gx = clamp(giant.gx, -2.5, 2.5); giant.z = Math.min(giant.z, lara.fz - 1.4);
+    bossDown();
   }
 
   function updateWin(dt) {
     winT += dt;
     if (winT > 0.9 && winT - dt <= 0.9) {
       sfx.win(); musicPlay(1, 1); speak("Parabéns, Lara!"); confetti(180); rumble(300, 0.6);
+      addText(corBits === 255 ? "TODAS AS CORES! +200 🪙" : LVL.bar + " " + barriga.CORES[corIx].n + " DERROTADO!", { sx: 0.5, sy: 0.17, size: 28, col: barriga.CORES[corIx].txt, life: 4 });
       addText(LV === LEVELS.length - 1 ? "Você zerou o jogo!" : "Parabéns, Lara!", { sx: 0.5, sy: 0.24, size: 44, col: "#ffd23f", life: 3 });
       save.wins = (save.wins || 0) + 1;
       if (nStars > save.best) { save.best = nStars; save.newBest = true; } else save.newBest = false;
@@ -1484,6 +1505,12 @@
 
   /* ---------------- Desenho: cenário ---------------- */
   // desenhos prontos (árvores, pedras): feitos uma vez e carimbados na tela
+  const barriga = window.criaBarriga({
+    P, PL, E, LN, ST, pen, outlined, sfx, tone, rumble, star: starPath, round: roundRect, OUT, FONT,
+    noise: (d, v, f) => { if (AC) noiseAt(AC.currentTime, d, v, "lowpass", f, 0.7); },
+    now: () => now, mg: () => save.arma === "mg", firing: () => firing, safeTop: () => safeT, helmet: () => !!TH.space, blood: () => LVL.blood || BLOOD,
+    hat: () => Cofre.hat, drawHat: (g, lw, t) => Cofre.drawHat(g, Cofre.hat, lw, t),
+  });
   function sprite(name, w, h, ax, ay, draw) {
     let s = sprites.get(name);
     if (s) return s;
@@ -1570,7 +1597,7 @@
     crystal: [1.3, 1.4, 0.65, 1.26], shroom: [1.3, 1.3, 0.65, 1.16] };
   function scenery(kind) { const d = SPR[kind]; return sprite(kind, d[0], d[1], d[2], d[3], SCENERY[kind]); }
   function drawNest(x, z, kind) {
-    const D = kind === "chefe" ? { c: LVL.rex.f, d: LVL.rex.d, l: "#fffdf2" } : DINOS[kind], big = kind === "chefe" ? 1.25 : 1;
+    const D = kind === "chefe" ? { c: REXP.f, d: REXP.d, l: "#fffdf2" } : DINOS[kind], big = kind === "chefe" ? 1.25 : 1;
     const s = sprite("ninho" + kind, 1.4, 1.3, 0.7, 1.08, () => nestArt(D.c, D.d, D.l));
     const near = kind === "chefe" ? lara.fz < ARENA + 5 : Math.abs(x - lara.fx) + Math.abs(z - lara.fz) < 4, wob = near ? Math.sin(now * 17) * 0.09 * (Math.sin(now * 3) > -0.2 ? 1 : 0) : Math.sin(now * 2 + x) * 0.02;
     ctx.save(); ctx.translate(SX(x), SY(z + 0.34, 0)); ctx.scale(big, big); ctx.rotate(wob); ctx.drawImage(s.c, -s.ax, -s.ay, s.w, s.h);
@@ -1626,7 +1653,7 @@
     if (e.st === "dive") ctx.rotate(0.5);
     const mood = moodOf(e);
     const open = e.ai === "rexy" && mood === "angry" ? Math.abs(Math.sin(now * 7)) : e.st === "burst" ? 0.8 : e.st === "tele" || e.st === "dive" ? 1 : 0;
-    DRAW[e.kind](e.flash > 0 ? WHITE : D, { ph: e.ph, walk: e.mv > 0 || (tele ? 1 : 0), mood, open });
+    DRAW[e.kind](e.flash > 0 ? WHITE : e.pal || D, { ph: e.ph, walk: e.mv > 0 || (tele ? 1 : 0), mood, open });
     ctx.restore();
     // balõezinhos em cima do dino
     const hx = SX(e.fx), hy = SY(e.fz, e.y + hop + 1.25 * D.s + (air ? -0.5 : 0));
@@ -1664,7 +1691,7 @@
     shadow(p.fx, p.fz, 0.36 * o.s);
     at(p.fx, p.fz, o.y, o.s * (1 + (p.pop || 0) * 0.5), p.dir);
     if (o.mood === "dizzy") ctx.rotate(Math.sin(now * 9) * 0.1);
-    DRAW.filhote(p.flash > 0 ? REX_FLASH : lv.rex, { ph: p.ph, walk: p.mv, mood: o.mood, open: o.open, guard: o.guard, crown: lv.crown, antena: lv.alienBoss });
+    DRAW.filhote(p.flash > 0 ? REX_FLASH : p.cor != null ? corDoLevel(p.cor, lv) : lv.rex, { ph: p.ph, walk: p.mv, mood: o.mood, open: o.open, guard: o.guard, crown: lv.crown, antena: lv.alienBoss });
     ctx.restore();
   }
   function drawKid() {
@@ -1674,7 +1701,7 @@
       ctx.fillRect(SX(K.fx - 0.45), SY(K.fz, 0), T * 0.9, SY(ARENA - 0.4, 0) - SY(K.fz, 0));
     }
     if (up) { ctx.fillStyle = "rgba(125,255,176,0.2)"; ctx.beginPath(); ctx.ellipse(SX(K.fx), SY(K.fz, 0.6), T * 0.95, T * 0.9, 0, 0, TAU); ctx.fill(); }
-    drawFilhote({ fx: K.fx + (mira ? Math.sin(now * 50) * 0.04 : 0), fz: K.fz, dir: K.dir, ph: K.ph, mv: K.mv, flash: K.flash }, LVL, { y: K.y, s: 1.2, mood: K.st === "tonto" ? "dizzy" : K.st === "amigo" || mode === "catch" ? "happy" : "angry", open: up || mira || K.st === "cabecada" ? 1 : 0, guard: up ? 0.8 + 0.2 * Math.sin(now * 8) : 0 });
+    drawFilhote({ fx: K.fx + (mira ? Math.sin(now * 50) * 0.04 : 0), fz: K.fz, dir: K.dir, ph: K.ph, mv: K.mv, flash: K.flash, cor: corIx }, LVL, { y: K.y, s: 1.2, mood: K.st === "tonto" ? "dizzy" : K.st === "amigo" || mode === "catch" ? "happy" : "angry", open: up || mira || K.st === "cabecada" ? 1 : 0, guard: up ? 0.8 + 0.2 * Math.sin(now * 8) : 0 });
     const hx = SX(K.fx), hy = SY(K.fz, 1.75 + K.y);
     if (K.st === "tonto") for (let i = 0; i < 3; i++) { const a = now * 5 + (i * TAU) / 3; starPath(hx + Math.cos(a) * T * 0.45, hy + T * 0.15 + Math.sin(a) * T * 0.13, T * 0.14, T * 0.065); ctx.fillStyle = "#ffd23f"; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke(); }
     else if (K.alert > 0) outlined("!", hx, hy - Math.abs(Math.sin(now * 14)) * T * 0.1, T * 0.7, "#ff4d4d", "#ffffff");
@@ -1760,7 +1787,7 @@
     if (o.front) gun();
   }
   function drawLara() {
-    if (state === "play" && mode === "catch" && catchT > 0.5 && catchT < 1.8) return;
+    if (state === "play" && (mode === "barriga" || (mode === "catch" && catchT > 0.5))) return;
     const bk = lara.bump > 0 ? Math.sin(((0.18 - lara.bump) / 0.18) * Math.PI) * 0.14 : 0;
     const x = lara.fx + bk * lara.bdx, z = lara.fz + bk * lara.bdz, y = lara.hy;
     const win = state === "play" && mode === "win";
@@ -2017,7 +2044,7 @@
     const g = ctx.createLinearGradient(x, 0, x + w, 0);
     g.addColorStop(0, "#ff5b4d"); g.addColorStop(1, "#ffb03d");
     ctx.fillStyle = g; roundRect(x, y, Math.max(h, w * k), h, 9); ctx.fill();
-    outlined(LVL.bar, x + w / 2, y + h / 2 + 1, 15, "#ffffff", OUT);
+    outlined(LVL.bar + " " + barriga.CORES[corIx].n, x + w / 2, y + h / 2 + 1, 15, "#ffffff", OUT);
     ctx.restore();
   }
   // poderes ligados (com o tempinho que falta)
@@ -2041,7 +2068,7 @@
   /* ---------------- Desenho: o T-Rex gigante (de frente, vindo para cima da Lara) ---------------- */
   const REX_FLASH = { f: "#f3ffe9", s: "#e6fadb", d: "#cdeec0", belly: "#ffffff", mouth: "#ff9db0", tongue: "#ffc2cf", tooth: "#ffffff" };
   function drawGiant() {
-    const C = giant.flash > 0 ? REX_FLASH : LVL.rex;
+    const C = giant.flash > 0 ? REX_FLASH : REXP;
     if (SY(giant.z, 0) < -10) return; // ainda lá em cima, fora da tela
     const ph = giant.ph, open = clamp(giant.open, 0, 1), sleep = boss.state === "sleep";
     const sw = Math.sin(ph * 0.5 + now * 0.8) * 0.25, bob = Math.abs(Math.sin(ph)) * 0.08;
@@ -2178,6 +2205,7 @@
 
   function render() {
     if (state === "rocket") { voo.draw(ctx); return; }
+    if (state === "play" && mode === "barriga" && barriga.on) { barriga.draw(ctx, W, H, save.cores); return; }
     ctx.save();
     if (shake > 0.3) ctx.translate(rand(-1, 1) * shake * 0.6, rand(-1, 1) * shake * 0.6);
     ctx.fillStyle = TH.o[1]; ctx.fillRect(-30, -30, W + 60, H + 60);
@@ -2202,6 +2230,7 @@
       ctx.restore();
     }
     drawBossBar();
+    if (state === "play" && mode === "win" && winT > 0.9) barriga.faixa(ctx, W, H * 0.105 + safeT, clamp((winT - 0.9) * 4, 0, 1), corBits, -1);
     drawPowers();
     drawStick();
     drawTexts();
@@ -2342,6 +2371,7 @@
     e.preventDefault(); initAudio();
     const r = cv.getBoundingClientRect();
     if (state === "rocket") { if (vptr == null) { vptr = e.pointerId; voo.down(e.clientX - r.left, e.clientY - r.top); } return; }
+    if (state === "play" && mode === "barriga") { barriga.down(e.pointerId); return; }
     if (state !== "play" || ptr) return;
     ptr = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top, x: e.clientX - r.left, y: e.clientY - r.top, t0: performance.now(), stick: false };
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
@@ -2364,6 +2394,7 @@
   });
   const ptrEnd = (e) => {
     if (vptr === e.pointerId) { vptr = null; voo.up(); return; }
+    barriga.up(e.pointerId);
     if (!ptr || e.pointerId !== ptr.id) return;
     const wasTap = !ptr.stick && e.type === "pointerup" && performance.now() - ptr.t0 < 600;
     const x = ptr.x, y = ptr.y;
@@ -2504,6 +2535,7 @@
   window.__hopper = {
     get state() { return state; }, get mode() { return mode; }, lara, giant, boss, pw, move, shoot, startGame, goTo, tapAt, hatch,
     get enemies() { return enemies; }, get kills() { return kills; }, get stars() { return nStars; }, blocked,
+    barriga, ferirChefe, startCatch, get corIx() { return corIx; },
     get pets() { return pets; }, get kid() { return kid; }, get nests() { return nests; }, get chests() { return chests; }, get rocks() { return rocks; }, voo, update, hatchDino, openChest, bossDown, get eggs() { return eggs; }, get camZ() { return camZ; },
     get audio() { return AC ? AC.state : "none"; }, get musicOn() { return music.on; },
     setFiring(v) { firing = v; }, proj: (x, z, y) => [SX(x), SY(z, y)],

@@ -57,7 +57,12 @@ Link: https://rafaestat.github.io/projetos-gerais/hopper/
 - **Recompensas:** ovos surpresa 🥚 (super tiro 🌈, bolha 🛡️, ímã de moedas 🧲),
   combo ao derrotar dinos em sequência, nota de 1 a 3 estrelas e um álbum dos dinos derrotados.
 - No fim do labirinto, o **T-Rex gigante** acorda com o único rugido do jogo e aparece a barra de vida.
-  Ele também bate o pé e derruba pedras (o alvo vermelho avisa antes). Se ele alcança a Lara: "NHAC!" e cospe ela de volta ("BLÉ!") — ninguém perde.
+  Ele também bate o pé e derruba pedras (o alvo vermelho avisa antes). 
+- **Dentro da barriga** (`hopper/barriga.js`): com 40% da vida (ou se alcançar a Lara antes) o gigante **engole ela**. Ela aparece
+  por dentro, com a arma na **mão esquerda**: tocar ou segurar atira até a barriga explodir. Ninguém fica preso: parada por
+  7 segundos, ela atira sozinha.
+- **Um dinossauro de cada cor:** cada gigante derrotado dá lugar ao da próxima cor (8 cores, coleção salva; completou, +200 moedas).
+  Os bichinhos do labirinto também vêm em cores sorteadas.
 - Dino que encosta só empurra a Lara ("Ai!").
 - **Controle de PlayStation (Bluetooth):** direcional ou analógico anda; X, quadrado, R1/R2 ou L1/L2 atiram;
   X ou Options começa. Vibra no rugido e nas batidas.

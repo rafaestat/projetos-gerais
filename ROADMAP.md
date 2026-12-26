@@ -125,6 +125,12 @@ Falta o teste que importa: a Lara jogando.
 - Arma na mão esquerda: tocar ou segurar atira. Barriga: 12, 16 ou 20 tiros, conforme a velocidade.
 - Cada dino morto dá lugar ao da próxima cor (8 cores, coleção salva).
 
+## ✅ Sprint 1.8 — Barriga e cores no Lara Hopper (entregue em 26/12/2026)
+
+- O gigante sempre engole a Lara quando cai para 40% da vida; é de dentro que ela acaba com ele.
+- Barriga: 10 a 19 tiros conforme a fase, mais se ela for engolida cedo.
+- 8 cores de gigante, coleção própria deste jogo; o filhote amigo guarda a cor da mamãe.
+
 ## 🔜 Sprint 2 — "Teste com a Lara" (próxima)
 
 A Sprint 2 depende do **teste com a Lara**. Antes de programar mais, o ideal é ela
