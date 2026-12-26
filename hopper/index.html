@@ -102,6 +102,9 @@
     /* trocar de arma no meio do jogo: embaixo do botão de som */
     #wpn { position: absolute; z-index: 6; right: 14px; top: calc(max(10px, env(safe-area-inset-top)) + 104px); font-size: 22px; background: rgba(43, 29, 74, 0.6); border: 3px solid #fff; }
 
+    #casa { position: absolute; z-index: 6; right: 14px; top: calc(max(10px, env(safe-area-inset-top)) + 160px); background: rgba(43, 29, 74, 0.6); border: 3px solid #fff; }
+    #wrap.barriga #casa { visibility: hidden; }
+
     /* ---------- escolher fase e arma ---------- */
     .chooser { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
     .chip { font-size: clamp(15px, 4.3vw, 20px); font-weight: bold; color: #2b1d4a; background: rgba(255, 255, 255, 0.92); border: 4px solid transparent;
@@ -131,6 +134,7 @@
 
     <div id="safe" aria-hidden="true"></div>
     <button class="round-btn hidden" id="wpn" aria-label="Trocar de arma">⭐</button>
+    <button class="round-btn hidden" id="casa" aria-label="Sair do joguinho">🏠</button>
     <button id="bolt" class="hidden" aria-label="Soltar o raio">⚡<small id="boltN">0</small></button>
     <button id="fire" class="hidden" aria-label="Atirar"><span id="fireIco">💥</span><small>TIRO</small></button>
 
@@ -153,7 +157,7 @@
         </div>
         <p class="pad-hint hidden" id="padHint">🎮 Controle ligado: aperte X para jogar</p>
         <button class="big-btn" id="play">JOGAR ▶</button>
-        <a class="link-btn" href="../">🏎️ Corrida da Lara</a>
+        <a class="link-btn" style="background:#7d44d6" href="../">🏠 Todos os joguinhos</a>
       </div>
     </div>
 
@@ -167,7 +171,7 @@
         <button class="big-btn" id="again">JOGAR DE NOVO 🔄</button>
         <button id="loja2" type="button"></button>
         <button class="link-btn" id="retry" style="background:#7d44d6">🔁 Repetir a fase</button>
-        <a class="link-btn" style="background:#4db5ff" href="../">🏎️ Corrida da Lara</a>
+        <a class="link-btn" style="background:#2e8ad6" href="../">🏠 Todos os joguinhos</a>
       </div>
     </div>
   </div>

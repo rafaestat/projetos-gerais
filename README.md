@@ -1,4 +1,32 @@
-# 🏎️ Corrida da Lara — Kart Arco-Íris
+# 🎠 Joguinhos da Lara
+
+Link único: https://rafaestat.github.io/projetos-gerais/ — o menu abre todos os joguinhos.
+
+| No menu | O que é | Pasta |
+|---|---|---|
+| 🪂 Asa-Delta | corrida só no ar, em 3D, em 5 lugares | [`voo/`](voo/) |
+| 🏎️ Corrida | kart: copa, corrida livre e espaço | [`corrida/`](corrida/) |
+| 🦖 Dinossauro | Lara Hopper, caçada no labirinto | [`hopper/`](hopper/) |
+| 🚀 Foguete | a viagem ao espaço do Hopper, direto | `hopper/#viagem` |
+| 🪐 Kart Espacial | a copa dos planetas, direto | `corrida/#espaco` |
+| ❓ Surpresa | sorteia um joguinho | |
+
+O menu (`index.html` e `menu.js`) também tem o **presente do dia**, o **álbum de 24 figurinhas** (ganhas jogando
+qualquer jogo), a lojinha, balões para estourar, um dinossaurinho escondido e enfeites em datas especiais.
+Compartilhados: `cofre.js` (moedas, lojinha, desenhos) e `som.js` (som do menu e da asa-delta; o mudo vale para todos).
+
+## 🪂 Asa-Delta (`voo/`)
+
+- **Arraste o dedo** e a Lara voa para lá. Moedas enchem o **TURBO** (botão da mão esquerda).
+- **Lugares:** Praia do Rio, Montanha de Neve, Vale dos Dinossauros, Reino das Nuvens e Cidade das Luzes. Cada um tem um
+  convidado que solta moedas (golfinhos, Papai Noel, mamãe pterodáctilo, dragão, balão de dino) e uma cena grande
+  (baleia, Yeti, T-Rex que pula, túnel de arco-íris, fogos).
+- **Portal secreto** em cada corrida leva ao Mundo das Moedas. **Presentes** dão ímã, bolha, estrela, turbo ou chuva de moedas.
+- 🕊️ Passeio (sem rivais nem obstáculos), 🐢 Fácil, 🐇 Médio e 🚀 Rápido. Trombada só atrasa: ninguém perde.
+- Vencer as cinco corridas dá a **asa de ouro**. As outras asas estão na lojinha.
+- `gl.js` é o motor 3D (WebGL, sem bibliotecas), `mundo.js` os lugares e bonecos, `game.js` a partida.
+
+# 🏎️ Corrida da Lara — Kart Arco-Íris (na pasta [`corrida/`](corrida/))
 
 Uma corrida de kart no estilo **Mario Kart**, colorida e fácil, feita especialmente para a
 **Lara** (e outras crianças a partir de uns 3–5 anos) jogar no celular Android.

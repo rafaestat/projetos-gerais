@@ -4,88 +4,86 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#5ec8f2" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Corrida da Lara 🏎️</title>
+  <title>Joguinhos da Lara 🎠</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icon.svg" />
-  <link rel="stylesheet" href="style.css" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #5ec8f2; font-family: "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", system-ui, sans-serif; color: #2b1d4a; }
+    button { font: inherit; font-weight: bold; border: none; cursor: pointer; background: none; color: inherit; }
+    .hidden { display: none !important; }
+    :focus-visible { outline: 5px solid #ffd23f; outline-offset: 2px; }
+    #ceu, #frente { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #frente { pointer-events: none; z-index: 8; }
+
+    #tudo { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: 10px; align-items: center; overflow-y: auto; touch-action: pan-y;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+    header { padding-top: 4px; width: 100%; max-width: 900px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    h1 { flex: 1; text-align: center; line-height: 0.92; color: #fff; font-size: clamp(20px, 5.8vw, 32px); -webkit-text-stroke: 7px #2b1d4a; paint-order: stroke fill; }
+    h1 b { display: block; font-size: 1.75em; letter-spacing: 3px; } h1 b span:nth-child(1) { color: #ff7ba6; } h1 b span:nth-child(2) { color: #ffe14d; } h1 b span:nth-child(3) { color: #7dffb0; } h1 b span:nth-child(4) { color: #7fd8ff; }
+    .bola { color: #2b1d4a; width: 54px; height: 54px; border-radius: 50%; background: #fffdf5; border: 4px solid #ffd23f; font-size: 24px; line-height: 1; display: flex; align-items: center; justify-content: center; flex: none; box-shadow: 0 4px 0 rgba(43, 29, 74, 0.35); }
+
+    #jogos { flex: 1; width: 100%; max-width: 900px; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(128px, 1fr); gap: 12px; }
+    .jogo { position: relative; border-radius: 28px; border: 5px solid #fff; overflow: hidden; box-shadow: 0 7px 0 rgba(43, 29, 74, 0.35); display: block; text-decoration: none; transition: transform 0.12s; background: #8fd8ff; }
+    .jogo:active, .jogo.vai { transform: translateY(5px) scale(0.97); }
+    .jogo canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .jogo .nome { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; color: #fff; font-weight: bold; font-size: clamp(17px, 5.1vw, 25px); line-height: 1; -webkit-text-stroke: 6px #2b1d4a; paint-order: stroke fill; }
+    .jogo .novo { position: absolute; top: 8px; left: 8px; background: #ff3d77; color: #fff; border: 3px solid #fff; border-radius: 99px; font-size: 14px; font-weight: bold; padding: 2px 10px; transform: rotate(-6deg); }
+    .jogo .pts { position: absolute; top: 8px; right: 8px; background: rgba(43, 29, 74, 0.7); color: #ffe14d; border-radius: 99px; font-size: 14px; font-weight: bold; padding: 3px 10px; }
+
+    footer { width: 100%; max-width: 620px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .baixo { position: relative; background: #fffdf5; border: 4px solid #fff; border-radius: 22px; padding: 6px 4px 7px; display: flex; flex-direction: column; align-items: center; gap: 1px; box-shadow: 0 6px 0 rgba(43, 29, 74, 0.35); font-size: clamp(13px, 3.7vw, 17px); }
+    .baixo:active { transform: translateY(4px); } .baixo .e { font-size: 34px; line-height: 1.1; }
+    .baixo.tem { background: #ffe14d; } .baixo.tem .e { animation: treme 1.1s ease-in-out infinite; }
+    @keyframes treme { 0%, 60%, 100% { transform: rotate(0); } 68% { transform: rotate(-14deg) scale(1.12); } 76% { transform: rotate(12deg) scale(1.12); } 84% { transform: rotate(-9deg); } 92% { transform: rotate(6deg); } }
+    .baixo .n { position: absolute; top: -9px; right: -5px; background: #ff3d77; color: #fff; border: 3px solid #fff; border-radius: 99px; font-size: 13px; padding: 0 7px; }
+    #lojinhaBt { background: #fffdf5; box-shadow: 0 6px 0 rgba(43, 29, 74, 0.35); }
+
+    /* janelas: presente e álbum */
+    .janela { position: absolute; inset: 0; z-index: 12; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(43, 29, 74, 0.72); padding: 16px; text-align: center; color: #fff; }
+    .janela h2 { font-size: clamp(26px, 8vw, 40px); line-height: 1.05; -webkit-text-stroke: 7px #2b1d4a; paint-order: stroke fill; }
+    #presCx { width: min(70vw, 300px); height: min(70vw, 300px); }
+    .ok { font-size: 26px; color: #fff; background: #ff5d8f; border-radius: 99px; padding: 12px 44px; box-shadow: 0 7px 0 #c93a68; }
+    #album { justify-content: flex-start; background: linear-gradient(170deg, #4db5ff, #a66cff 70%, #ff7ba6); padding: max(12px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)); overflow-y: auto; touch-action: pan-y; }
+    #album .topo { width: 100%; max-width: 620px; display: flex; align-items: center; gap: 8px; } #album .topo h2 { flex: 1; font-size: clamp(22px, 6.4vw, 34px); }
+    #dica { min-height: 58px; display: flex; align-items: center; justify-content: center; background: #2b1d4a; color: #ffe14d; border-radius: 20px; padding: 8px 18px; font-size: 18px; font-weight: bold; width: 100%; max-width: 620px; position: sticky; top: 0; z-index: 2; }
+    #figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 9px; width: 100%; max-width: 620px; }
+    .fig { aspect-ratio: 0.92; border-radius: 18px; background: rgba(255, 255, 255, 0.26); border: 3px dashed rgba(255, 255, 255, 0.7); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-size: 12px; line-height: 1.05; gap: 3px; padding: 2px; }
+    .fig .e { font-size: 34px; line-height: 1.1; filter: grayscale(1) brightness(0.35); opacity: 0.45; } .fig.tem { background: #fffdf5; border: 4px solid #fff; color: #2b1d4a; box-shadow: 0 4px 0 rgba(43, 29, 74, 0.3); transform: rotate(var(--r)); } .fig.tem .e { filter: none; opacity: 1; font-size: 38px; }
+    @media (min-aspect-ratio: 1/1) { #jogos { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(96px, 1fr); } }
+    @media (max-height: 520px) { #tudo { gap: 7px; } h1 { font-size: 18px; display: flex; justify-content: center; align-items: center; gap: 10px; } h1 b { font-size: 1.4em; } .bola { width: 44px; height: 44px; } .jogo { border-radius: 20px; border-width: 4px; } footer { max-width: 560px; } .baixo { flex-direction: row; justify-content: center; gap: 8px; padding: 3px 6px; } .baixo .e { font-size: 24px; } .janela { gap: 6px; } #presCx { width: 40vh; height: 40vh; } }
+    @media (prefers-reduced-motion: reduce) { .baixo.tem .e { animation: none; } }
+  </style>
 </head>
 <body>
-  <div id="game-wrap">
-    <canvas id="game"></canvas>
-
-    <!-- Botões durante a corrida -->
-    <button id="pause-btn" class="round-btn hidden" aria-label="Pausar">❚❚</button>
-    <button id="item-btn" class="hidden" aria-label="Usar item"><span id="item-icon"></span><span id="item-count"></span></button>
-
-    <!-- Tela inicial -->
-    <div id="title-screen" class="screen">
-      <div class="logo">
-        <div class="logo-top">🏁 Corrida da</div>
-        <div class="logo-name">LARA</div>
-        <div class="logo-sub">Kart Arco-Íris 🌈</div>
-      </div>
-      <button id="cup-btn" class="big-btn">🏆 COPA</button>
-      <button id="free-btn" class="big-btn blue">🏁 CORRIDA LIVRE</button>
-      <button id="space-btn" class="big-btn purple">🚀 ESPAÇO</button>
-      <button id="loja" type="button"></button>
-      <a class="link-btn" href="hopper/">🦖 Jogo do dinossauro</a>
-      <div id="trophy-shelf"></div>
-      <button id="mute-btn" class="round-btn corner" aria-label="Som">🔊</button>
-    </div>
-
-    <!-- Monte seu kart -->
-    <div id="setup-screen" class="screen hidden">
-      <h2>Quem vai correr?</h2>
-      <div id="char-picker" class="picker"></div>
-      <h2>Cor do kart</h2>
-      <div id="car-picker" class="picker"></div>
-      <h2>Velocidade</h2>
-      <div id="cc-picker" class="picker"></div>
-      <button id="setup-go" class="big-btn">PRÓXIMO ▶</button>
-      <button class="link-btn" data-go="title">◀ Voltar</button>
-    </div>
-
-    <!-- Escolha de pista -->
-    <div id="track-screen" class="screen hidden">
-      <h2>Escolha a pista</h2>
-      <div id="track-picker" class="cards"></div>
-      <button class="link-btn" data-go="setup">◀ Voltar</button>
-    </div>
-
-    <!-- Resultado / troféu -->
-    <div id="results-screen" class="screen hidden">
-      <div id="res-medal">🥇</div>
-      <h1 id="res-title"></h1>
-      <p id="res-sub" class="sub"></p>
-      <div id="res-stars"></div>
-      <div id="res-table"></div>
-      <button id="res-next" class="big-btn"></button>
-      <button id="loja2" type="button"></button>
-      <button id="res-alt" class="link-btn hidden"></button>
-      <button id="res-menu" class="link-btn">🏠 Menu</button>
-    </div>
-
-    <!-- Pausa -->
-    <div id="pause-screen" class="screen hidden">
-      <h1>⏸ Pausa</h1>
-      <button id="resume-btn" class="big-btn">CONTINUAR ▶</button>
-      <button id="quit-btn" class="link-btn">🏠 Sair da corrida</button>
-    </div>
+  <canvas id="ceu" aria-hidden="true"></canvas>
+  <div id="tudo">
+    <header>
+      <button id="sol" class="bola" aria-label="Sol">🌞</button>
+      <h1>Joguinhos da <b aria-label="Lara"><span>L</span><span>A</span><span>R</span><span>A</span></b></h1>
+      <button id="som" class="bola" aria-label="Som">🔊</button>
+    </header>
+    <main id="jogos"></main>
+    <footer>
+      <button id="presente" class="baixo"><span class="e">🎁</span>Presente</button>
+      <button id="figBt" class="baixo"><span class="e">📒</span>Figurinhas</button>
+      <button id="lojinhaBt" class="baixo"><span class="e">🛍️</span><span id="saldo">0</span></button>
+    </footer>
   </div>
+  <canvas id="frente" aria-hidden="true"></canvas>
+
+  <div id="janPres" class="janela hidden" role="dialog" aria-label="Presente do dia"><h2 id="presTit">Toque no presente!</h2><canvas id="presCx" width="600" height="600"></canvas><p id="presTxt" style="font-size:24px;font-weight:bold;min-height:32px"></p><button id="presOk" class="ok hidden">OBA!</button></div>
+  <div id="album" class="janela hidden" role="dialog" aria-label="Álbum de figurinhas"><div class="topo"><h2 id="albTit">Figurinhas</h2><button id="albX" class="bola" aria-label="Fechar">✕</button></div><div id="dica">Toque numa figurinha!</div><div id="figs"></div></div>
 
   <script src="cofre.js"></script>
-  <script src="cenario.js"></script>
-  <script src="game.js"></script>
+  <script src="som.js"></script>
+  <script src="menu.js"></script>
   <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
-      });
-    }
+    if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   </script>
 </body>
 </html>

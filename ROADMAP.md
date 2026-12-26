@@ -131,6 +131,13 @@ Falta o teste que importa: a Lara jogando.
 - Barriga: 10 a 19 tiros conforme a fase, mais se ela for engolida cedo.
 - 8 cores de gigante, coleção própria deste jogo; o filhote amigo guarda a cor da mamãe.
 
+## ✅ Sprint 1.9 — Menu único e Asa-Delta em 3D (entregue em 26/12/2026)
+
+- O link principal virou o menu; a corrida de kart foi para `corrida/` (o progresso salvo continua valendo).
+- Jogo novo de asa-delta: 5 lugares, 4 velocidades, 7 rivais, portal secreto, 7 asas.
+- Presente do dia, álbum de 24 figurinhas, surpresas do menu e botão 🏠 em todos os jogos.
+- Falta: a Lara jogar num celular de verdade (fluidez do 3D, som e se ela entende o turbo sozinha).
+
 ## 🔜 Sprint 2 — "Teste com a Lara" (próxima)
 
 A Sprint 2 depende do **teste com a Lara**. Antes de programar mais, o ideal é ela

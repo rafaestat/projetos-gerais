@@ -2191,6 +2191,7 @@
   let safeT = 0;
   function startRocket(dir, next) {
     initAudio(); wake(); flushBank();
+    $("casa").classList.remove("hidden");
     state = "rocket"; texts = []; sparts = []; flies = []; rk.l = rk.r = rk.u = rk.d = 0;
     for (const id of ["start", "end"]) $(id).classList.add("hidden");
     hudEl.classList.add("hidden"); fireBtn.classList.add("hidden"); boltBtn.classList.add("hidden"); wpnBtn.classList.add("hidden");
@@ -2296,7 +2297,7 @@
     addText("Fase " + (LV + 1) + ": " + LVL.name + " " + LVL.icon, { sx: 0.5, sy: 0.3, size: 40, col: "#ffffff", life: 2.6 });
     state = "play";
     $("start").classList.add("hidden"); $("end").classList.add("hidden");
-    hudEl.classList.remove("hidden"); fireBtn.classList.remove("hidden"); wpnBtn.classList.remove("hidden");
+    hudEl.classList.remove("hidden"); $("casa").classList.remove("hidden"); fireBtn.classList.remove("hidden"); wpnBtn.classList.remove("hidden");
     addText("Toque onde a Lara deve ir! 👆", { sx: 0.5, sy: 0.19, size: 30, col: "#ffd23f", life: 3.5 });
     hud();
   }
@@ -2323,7 +2324,7 @@
     } finally { ctx = old; }
   }
   function showEnd() {
-    state = "end";
+    state = "end"; $("casa").classList.add("hidden");
     const rating = nStars >= totalStars * 0.6 ? 3 : nStars >= totalStars * 0.3 ? 2 : 1;
     $("endRating").textContent = "⭐".repeat(rating) + "☆".repeat(3 - rating);
     const bonus = rating * 50 + born * 10; bank += bonus;   // prêmio pelas estrelas e pelos filhotes
@@ -2489,6 +2490,7 @@
     padPrev = gp.buttons.map((x) => x.pressed || x.value > 0.4);
   }
 
+  $("casa").addEventListener("click", (e) => { e.stopPropagation(); Cofre.sair("../", () => { flushBank(); if (state === "rocket" && voo.V && voo.V.coins > 0) Cofre.add(voo.V.coins); }); });
   $("play").addEventListener("click", () => startGame(sel));
   $("again").addEventListener("click", endNext);
   sndBtn.addEventListener("click", (e) => { e.stopPropagation(); save.muted = !save.muted; persist(); initAudio(); setSound(); });
@@ -2529,6 +2531,8 @@
   Cofre.drawCoin($("coinIco").getContext("2d"), 24, 24, 21, 0);
   const lojaFx = { onBuy: () => { initAudio(); sfx.chest(); confetti(60); }, onUse: () => sfx.hop(), onNo: () => sfx.bump() };
   Cofre.button($("loja"), lojaFx); Cofre.button($("loja2"), lojaFx);
+  // o menu geral pode abrir direto na viagem ao espaço
+  if (location.hash === "#viagem") startRocket(1, 2);
   requestAnimationFrame(frame);
 
   // ganchos para teste automático (não afetam o jogo)

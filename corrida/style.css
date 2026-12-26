@@ -219,6 +219,7 @@ canvas {
 .mis.ok { background: rgba(43, 29, 74, 0.8); color: #fff; }
 .mis.ok b { color: #ffd23f; }
 a.link-btn { text-decoration: none; }
+.link-btn.casa { background: #7d44d6; box-shadow: 0 4px 0 rgba(43, 29, 74, 0.35); }
 
 /* ---------- Troféus ---------- */
 #trophy-shelf {

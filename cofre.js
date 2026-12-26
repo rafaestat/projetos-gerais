@@ -11,7 +11,7 @@
   "use strict";
   const KEY = "lara.cofrinho.v1";
   const TAU = Math.PI * 2, OUT = "#2b1d4a";
-  const d = { coins: 0, total: 0, own: {}, hat: "", trail: "" };
+  const d = { coins: 0, total: 0, own: {}, hat: "", trail: "", wing: "" };
   function load() {
     try { Object.assign(d, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* sem cofre salvo */ }
     if (!d.own || typeof d.own !== "object") d.own = {};
@@ -37,6 +37,16 @@
     { id: "estrela", name: "Estrelas", price: 800 },
     { id: "arco", name: "Arco-íris", price: 1400 },
     { id: "moeda", name: "Ouro", price: 2200 },
+  ];
+
+  // asas da asa-delta (a de ouro não se compra: é o prêmio de quem vence as cinco corridas do céu)
+  const WINGS = [
+    { id: "borboleta", name: "Borboleta", price: 500 },
+    { id: "coracao", name: "Coração", price: 700 },
+    { id: "ptero", name: "Pterodáctilo", price: 1000 },
+    { id: "dragao", name: "Dragão", price: 1600 },
+    { id: "galaxia", name: "Galáxia", price: 2400 },
+    { id: "ouro", name: "Ouro", price: 0, premio: "Vença as 5 corridas de asa-delta!" },
   ];
 
   /* ---------------- pincel ---------------- */
@@ -189,6 +199,26 @@
     HAT[id](g, t || 0); g.restore();
   }
 
+  /* ---------------- asa vista de cima (centro 0,0; vai de -1 a 1) ---------------- */
+  const AW = {
+    "": ["#ff4f6d", "#ff9a3d", "#ffe14d", "#5cd97a", "#4db5ff", "#a66cff"], borboleta: ["#a66cff", "#ff8fd0", "#ffd23f"], coracao: ["#ff3d77", "#ff7ba6"], ptero: ["#ff8a3d", "#ffc48a"], dragao: ["#1f8f5a", "#7dffb0"], galaxia: ["#2a1a8a", "#7a3fe0", "#ff5dc8"], ouro: ["#ffb000", "#ffe14d", "#fff0a0"],
+  };
+  function drawWing(g, id, lw, t) {
+    const C = AW[id] || AW[""], f = 1 - Math.abs(Math.sin((t || 0) * 3)) * (id === "borboleta" ? 0.3 : 0.06); g.lineWidth = lw || 0.05; g.strokeStyle = OUT; g.lineJoin = "round";
+    for (const s of [-1, 1]) {
+      g.save(); g.scale(s * f, 1); g.beginPath(); g.moveTo(0, -0.42);
+      if (id === "borboleta") { g.bezierCurveTo(0.2, -1, 1.05, -0.95, 0.95, -0.3); g.bezierCurveTo(0.95, 0, 0.6, 0.02, 0.55, 0.05); g.bezierCurveTo(0.95, 0.25, 0.7, 0.75, 0.4, 0.62); g.bezierCurveTo(0.2, 0.55, 0.1, 0.35, 0, 0.3); }
+      else if (id === "coracao") { g.bezierCurveTo(0.25, -0.95, 1.1, -0.75, 0.9, -0.15); g.bezierCurveTo(0.8, 0.2, 0.3, 0.4, 0, 0.72); }
+      else if (id === "ptero" || id === "dragao") { g.quadraticCurveTo(0.45, -0.75, 1, -0.05); g.quadraticCurveTo(0.8, 0, 0.72, 0.28); g.quadraticCurveTo(0.55, 0.1, 0.38, 0.4); g.quadraticCurveTo(0.2, 0.2, 0, 0.5); }
+      else { g.lineTo(1, 0.12); g.lineTo(0.92, 0.36); g.quadraticCurveTo(0.45, 0.2, 0, 0.38); }
+      g.closePath(); const q = g.createLinearGradient(0, 0, 1, 0); C.forEach((c, i) => { if (id) q.addColorStop(i / (C.length - 1), c); else { q.addColorStop(i / C.length, c); q.addColorStop((i + 1) / C.length - 0.001, c); } }); g.fillStyle = q; g.fill(); g.stroke();
+      if (id === "borboleta") for (const [x, y, r] of [[0.55, -0.42, 0.13], [0.45, 0.32, 0.1]]) ell(g, x, y, r, r, "#fff6a8", 0, true);
+      if (id === "galaxia") for (const [x, y, r] of [[0.25, -0.1, 0.05], [0.5, 0, 0.07], [0.72, 0.12, 0.05]]) { star(g, x, y, r * 1.7, r * 0.7); g.fillStyle = "#fff"; g.fill(); }
+      if (id === "ouro") { star(g, 0.45, 0.02, 0.17, 0.07); g.fillStyle = "#fff"; g.fill(); }
+      g.restore();
+    }
+  }
+
   /* ---------------- partícula do rastro (k: 1 = nova, 0 = sumindo) ---------------- */
   function drawTrail(g, id, x, y, r, k, n) {
     g.globalAlpha = Math.max(0, Math.min(1, k * 1.4));
@@ -224,6 +254,10 @@
   #lojinha .item.uso .pr{background:#5cd97a;color:#fff}
   #lojinha .item.nao{animation:ljnao .35s}
   #lojinha .item:focus-visible,#lojinha .sair:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
+  #sair-cx{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(43,29,74,.6);font-family:"Comic Sans MS","Chalkboard SE","Trebuchet MS",system-ui,sans-serif}
+  #sair-cx .cx{background:#fffdf5;border:5px solid #ffd23f;border-radius:28px;padding:22px 20px;display:flex;flex-direction:column;gap:14px;align-items:stretch;text-align:center;width:min(86vw,330px);color:#2b1d4a;font-size:24px}
+  #sair-cx button{font:inherit;font-weight:bold;border:none;border-radius:99px;padding:14px 18px;color:#fff;cursor:pointer;box-shadow:0 5px 0 rgba(43,29,74,.3)}
+  #sair-cx .fica{background:#ff5d8f;font-size:26px}#sair-cx .vai{background:#8a7fa8;font-size:20px}
   @keyframes ljnao{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
   .cofre-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:clamp(17px,5vw,24px);font-weight:bold;color:#5a3300;background:linear-gradient(#ffe67a,#ffc02a);border-radius:999px;padding:10px 22px;border:4px solid #fff;box-shadow:0 6px 0 #c98200,0 9px 14px rgba(0,0,0,.25);font-variant-numeric:tabular-nums}
   .cofre-btn canvas{width:1.3em;height:1.3em}`;
@@ -233,12 +267,13 @@
   }
   function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function ensureCss() { if (!document.getElementById("cofre-css")) { const s = el("style"); s.id = "cofre-css"; s.textContent = CSS; document.head.appendChild(s); } }
-  function preview(cv, hat, trail, t) {
+  function preview(cv, hat, trail, t, wing) {
     const g = cv.getContext("2d"), S = cv.width; g.clearRect(0, 0, S, S);
     if (trail) for (let i = 0; i < 9; i++) {
       const k = 1 - ((i / 9 + t * 0.5) % 1), n = i + Math.floor(t * 0.5 + i / 9) * 9;
       drawTrail(g, trail, S * (0.5 + Math.sin(i * 2.4 + t) * 0.34), S * (0.98 - (1 - k) * 0.9), S * 0.075, k, n);
     }
+    if (wing != null) { const w = hat === null; g.save(); g.translate(S / 2, S * (w ? 0.52 : 0.2)); g.scale(S * (w ? 0.45 : 0.4), S * (w ? 0.45 : 0.24)); drawWing(g, wing, 0.05, t); g.restore(); }
     if (hat !== null) {
       g.save(); g.translate(S / 2, S * 0.66 + Math.sin(t * 3) * S * 0.012); g.scale(S * 0.24, S * 0.24);
       laraHead(g); drawHat(g, hat, 0.13, t); g.restore();
@@ -248,18 +283,18 @@
     shop.querySelector(".saldo span").textContent = d.coins;
     for (const b of shop.querySelectorAll(".item")) {
       const it = b._it, own = !!d.own[it.id], use = d[b._slot] === it.id;
-      b.classList.toggle("tem", own); b.classList.toggle("uso", use); b.classList.toggle("caro", !own && d.coins < it.price);
+      b.classList.toggle("tem", own); b.classList.toggle("uso", use); b.classList.toggle("caro", !own && (!!it.premio || d.coins < it.price));
       const pr = b.querySelector(".pr"); pr.textContent = "";
-      if (use) pr.textContent = "✓ usando"; else if (own) pr.textContent = "usar";
+      if (use) pr.textContent = "✓ usando"; else if (own) pr.textContent = "usar"; else if (it.premio) pr.textContent = "🏆 prêmio";
       else { const c = coinCanvas(20); c.style.width = c.style.height = "20px"; pr.append(c, String(it.price)); }
     }
   }
   function choose(b) {
     const it = b._it, slot = b._slot;
     if (!d.own[it.id]) {
-      if (d.coins < it.price) {
+      if (it.premio || d.coins < it.price) {
         b.classList.remove("nao"); void b.offsetWidth; b.classList.add("nao");
-        shop.querySelector("h2").textContent = "Faltam " + (it.price - d.coins) + " moedas!";
+        shop.querySelector("h2").textContent = it.premio || "Faltam " + (it.price - d.coins) + " moedas!";
         if (opts.onNo) opts.onNo(); return;
       }
       d.coins -= it.price; d.own[it.id] = 1; d[slot] = it.id;
@@ -277,7 +312,7 @@
     const prova = el("canvas"); prova.id = "lj-prova"; prova.width = prova.height = 420;
     shop.append(top, el("h2", "", "Lojinha da Lara"), prova);
     const minis = [];
-    for (const [title, list, slot] of [["Chapéus", HATS, "hat"], ["Rastros", TRAILS, "trail"]]) {
+    for (const [title, list, slot] of [["Chapéus", HATS, "hat"], ["Asas da asa-delta", WINGS, "wing"], ["Rastros", TRAILS, "trail"]]) {
       shop.append(el("h3", "", title)); const gr = el("div", "grade");
       for (const it of list) {
         const b = el("button", "item"); b._it = it; b._slot = slot;
@@ -292,8 +327,8 @@
     const t0 = performance.now(); let lastMini = 0;
     const tick = (now) => {
       if (!shop) return; const t = (now - t0) / 1000;
-      preview(prova, d.hat, d.trail, t);
-      if (now - lastMini > 80) { lastMini = now; for (const [c, id, slot] of minis) preview(c, slot === "hat" ? id : null, slot === "trail" ? id : null, t); }
+      preview(prova, d.hat, d.trail, t, d.wing);
+      if (now - lastMini > 80) { lastMini = now; for (const [c, id, slot] of minis) preview(c, slot === "hat" ? id : null, slot === "trail" ? id : null, t, slot === "wing" ? id : null); }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -304,8 +339,17 @@
   function button(elm, o) { ensureCss(); elm.classList.add("cofre-btn"); btns.push(elm); elm.addEventListener("click", () => openShop(o)); syncButtons(); }
   function syncButtons() { for (const b of btns) { b.textContent = ""; b.append("🛍️ Lojinha ", coinCanvas(24), String(d.coins)); b.setAttribute("aria-label", "Lojinha, " + d.coins + " moedas"); } }
 
+  /* ---------------- sair do joguinho (pergunta antes, para um toque sem querer não acabar a brincadeira) ---------------- */
+  let saida = null;
+  function sair(para, antes) {
+    ensureCss(); if (saida) return; saida = el("div"); saida.id = "sair-cx"; saida.setAttribute("role", "dialog"); const c = el("div", "cx"); c.append(el("b", "", "Quer sair do joguinho?"));
+    const a = el("button", "vai", "🏠 Sair"), n = el("button", "fica", "▶ Continuar"); a.addEventListener("click", () => { if (antes) antes(); location.href = para || "../"; }); n.addEventListener("click", () => { saida.remove(); saida = null; });
+    c.append(n, a); saida.append(c); for (const ev of ["pointerdown", "touchstart", "mousedown"]) saida.addEventListener(ev, (e) => e.stopPropagation()); document.body.append(saida); n.focus();
+  }
+
   window.Cofre = {
-    get coins() { return d.coins; }, get hat() { return d.hat; }, get trail() { return d.trail; }, get open() { return !!shop; },
+    get coins() { return d.coins; }, get hat() { return d.hat; }, get trail() { return d.trail; }, get open() { return !!shop || !!saida; }, get wing() { return d.wing; }, get total() { return d.total; }, tem(id) { return !!d.own[id]; }, get nTem() { return Object.keys(d.own).length; },
+    dar(id) { load(); const novo = !d.own[id]; d.own[id] = 1; persist(); return novo; }, usar(slot, id) { load(); d[slot] = id; persist(); }, sair, reler() { load(); syncButtons(); }, drawWing,
     add(n) { load(); d.coins = Math.max(0, d.coins + n); d.total += Math.max(0, n); persist(); syncButtons(); },
     drawCoin, laraHead, drawHat, drawTrail, star, heart, button, openShop, closeShop, syncButtons,
   };

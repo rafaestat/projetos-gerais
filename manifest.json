@@ -1,7 +1,7 @@
 {
-  "name": "Corrida da Lara",
+  "name": "Joguinhos da Lara",
   "short_name": "Lara",
-  "description": "Corrida de kart da Lara! Caixas de item, turbos, 4 pistas e a Copa Arco-Íris!",
+  "description": "Todos os joguinhos da Lara: corrida de kart, asa-delta, dinossauros e viagem ao espaço.",
   "lang": "pt-BR",
   "start_url": "./index.html",
   "scope": "./",

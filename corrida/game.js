@@ -3721,7 +3721,10 @@
   });
   document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => show(b.dataset.go)));
   $("resume-btn").addEventListener("click", resume);
-  $("quit-btn").addEventListener("click", goMenu);
+  // sair no meio não perde as moedas que ela já pegou
+  function guardaMoedas() { if (player && player.got > 0) { Cofre.add(player.got); player.got = 0; } }
+  $("quit-btn").addEventListener("click", () => { guardaMoedas(); goMenu(); });
+  $("casa-btn").addEventListener("click", () => { guardaMoedas(); location.href = "../"; });
   muteBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     save.muted = !save.muted;
@@ -3802,5 +3805,8 @@
   buildPickers();
   refreshPickers();
   goMenu();
+  // o menu geral pode abrir direto na copa, na corrida livre ou no espaço
+  const atalho = { "#copa": "cup", "#livre": "free", "#espaco": "space" }[location.hash];
+  if (atalho) { mode = atalho; show("setup"); }
   requestAnimationFrame(loop);
 })();

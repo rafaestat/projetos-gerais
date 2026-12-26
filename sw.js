@@ -1,13 +1,22 @@
 /* Service Worker — "rede primeiro": sempre busca a versao mais nova quando
    tem internet, e usa a copia guardada so quando estiver offline. */
-const CACHE = "corrida-lara-v17-barriga-hopper";
+const CACHE = "joguinhos-lara-v18-menu-asa-delta";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css",
+  "./menu.js",
   "./cofre.js",
-  "./cenario.js",
-  "./game.js",
+  "./som.js",
+  "./corrida/",
+  "./corrida/index.html",
+  "./corrida/style.css",
+  "./corrida/cenario.js",
+  "./corrida/game.js",
+  "./voo/",
+  "./voo/index.html",
+  "./voo/gl.js",
+  "./voo/mundo.js",
+  "./voo/game.js",
   "./manifest.json",
   "./icon.svg",
   "./hopper/",
