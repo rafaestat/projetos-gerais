@@ -121,8 +121,9 @@
   function comecaLer(w) {
     const st = Som.ler(LERK), v = Lic.SEM[w], itens = st.itens || {}, base = (v.revisa ? Lic.SEM.slice(0, Math.max(1, (st.aberta | 0) + 1)).flatMap((s) => s.pal) : v.pal).filter((q) => q.s.length > 1), pal = Lic.mistura(base).sort((a, b) => ((itens[a.p] || {}).cx || 0) - ((itens[b.p] || {}).cx || 0)).slice(0, 7);
     ler = null; Som.init(); novoVoo(v.curso, 0); nv = { ...NIVEIS[0], v: 17 }; p.v = 10; objs = []; moedas = []; ler = { w, pal, i: 0, k: 0, casa: 0, err: 0, dir: 0, limpa: true, prox: 0 }; cena.i = 9; guia.a = guia.b = -1;
-    estado = "conta"; contaT = 0; camK = 0; Som.musica(null); telas(null); texto("VOO DAS PALAVRAS", { tam: 38, vida: 2.2, col: "#ffffff", y: 0.2 }); acorda(); dizPalavra();
+    voN = { tr: [], t: 0 }; estado = "conta"; contaT = 0; camK = 0; Som.musica(null); telas(null); texto("VOO DAS PALAVRAS", { tam: 38, vida: 2.2, col: "#ffffff", y: 0.2 }); acorda(); dizPalavra();
   }
+  let voN = { tr: [], t: 0 }; function anotaVoo(q, s) { const w = ler.w; window.Nuvem.anota("Respostas", { Ilha: w + ". " + Lic.SEM[w].nome, "Lição": "Voo das palavras", Atividade: "voo", Item: s.toUpperCase(), Palavra: q.p.toUpperCase(), Resultado: voN.tr.length ? "com erro" : "direto", Erros: voN.tr.length, "Trocou por": voN.tr.join(", ").toUpperCase(), Ajudas: 0, Segundos: Math.round((tempo - voN.t) * 10) / 10 }); voN = { tr: [], t: tempo }; }
   const dizPalavra = () => { const q = ler && ler.pal[ler.i]; if (q) Voz.fala({ p: q.p }, { ms: 200 }, ler.k ? { s: q.s[ler.k] } : { ms: 1 }); };
   function poeGrupo(longe) {
     const q = ler.pal[ler.i]; if (!q) { objs.push({ k: "fim", s: p.s + 60 }); ler.fim = p.s + 60; return; } const certa = q.s[ler.k], ops = Lic.mistura([certa, ...Lic.erradas(certa, ler.w, 2, q.s)]), s = p.s + longe; ler.casa = (ler.casa + 3) % 6;
@@ -130,10 +131,11 @@
   }
   function cuidaLer() {
     if (!ler) return; if (!ler.g) { if (tempo > 0.6) { poeGrupo(58); dizPalavra(); } return; } if (ler.fim || p.s < ler.g.s + 0.6 || ler.passou) return; ler.passou = 1; const q = ler.pal[ler.i], a = objs.find((o) => o.k === "silaba" && o.s === ler.g.s && Math.hypot(o.x - p.x, o.y - (p.y + 0.55)) < o.r + 0.35);
-    if (a && a.certa) { sfx.aro(ler.k); a.pego = T; ganha(2, false); estoura(mundoX(a.s, a.x), mundoY(a.s, a.y), -a.s, 16, 4, AR, 8, 0.8, { luz: true, junto: true }); ler.k++; if (ler.k >= q.s.length) { if (ler.limpa) ler.dir++; ler.i++; ler.k = 0; ler.limpa = true; ler.festa = { q, t: T }; sfx.big(); ganha(5, false); p.boost = 1.2; const prox = ler.pal[ler.i]; Voz.fala({ p: q.p }, "Muito bem!", { ms: 350 }, prox ? { p: prox.p } : { ms: 1 }); poeGrupo(82); } else { Voz.fala({ s: a.t }, { ms: 150 }, { s: q.s[ler.k] }); poeGrupo(46); } return; }
-    if (a) { ler.limpa = false; ler.err++; sfx.boing(); texto("QUASE!", { tam: 40, vida: 0.9, col: "#ffffff" }); Voz.fala("Esse é o", { s: a.t }, "Procure o", { s: q.s[ler.k] }); } else Voz.fala({ s: q.s[ler.k] }); poeGrupo(50);
+    if (a && a.certa) { anotaVoo(q, a.t); sfx.aro(ler.k); a.pego = T; ganha(2, false); estoura(mundoX(a.s, a.x), mundoY(a.s, a.y), -a.s, 16, 4, AR, 8, 0.8, { luz: true, junto: true }); ler.k++; if (ler.k >= q.s.length) { if (ler.limpa) ler.dir++; ler.i++; ler.k = 0; ler.limpa = true; ler.festa = { q, t: T }; sfx.big(); ganha(5, false); p.boost = 1.2; const prox = ler.pal[ler.i]; Voz.fala({ p: q.p }, "Muito bem!", { ms: 350 }, prox ? { p: prox.p } : { ms: 1 }); poeGrupo(82); } else { Voz.fala({ s: a.t }, { ms: 150 }, { s: q.s[ler.k] }); poeGrupo(46); } return; }
+    if (a) { voN.tr.push(a.t); ler.limpa = false; ler.err++; sfx.boing(); texto("QUASE!", { tam: 40, vida: 0.9, col: "#ffffff" }); Voz.fala("Esse é o", { s: a.t }, "Procure o", { s: q.s[ler.k] }); } else Voz.fala({ s: q.s[ler.k] }); poeGrupo(50);
   }
   function fimLer() {
+    window.Nuvem.anota("Lições", { Ilha: ler.w + ". " + Lic.SEM[ler.w].nome, "Lição": "Voo das palavras", "O que houve": "terminou", Erros: ler.err, "Leu direto": ler.dir, Perguntas: ler.pal.length, Segundos: Math.round(tempo) });
     const q = ler, st = Som.ler(LERK); st.voo = st.voo && typeof st.voo === "object" ? st.voo : {}; st.voo[q.w] = Math.max(st.voo[q.w] | 0, 1 + q.dir); try { localStorage.setItem(LERK, JSON.stringify(st)); } catch (e) { /* ok */ } banco += 30; guardaMoedas(); Som.musica("festa"); estado = "res"; $("resMed").textContent = "🪂"; $("resTit").textContent = "Você voou lendo!"; $("resMoe").textContent = p.n + " + 30"; $("resMis").innerHTML = q.pal.map((w) => '<div class="mis ok"><em>' + dizL(w.s.join("-")) + "</em><b>★</b></div>").join(""); $("resOuro").classList.add("hidden"); $("resProx").textContent = "📖 ESCOLINHA ▶"; $("resMenu").classList.add("hidden"); telas("res"); Cofre.syncButtons();
   }
   function hudLer() {   // figura e casinhas da palavra
@@ -233,7 +235,7 @@
   function chegou() {
     if (p.lugar) return; if (ler) { p.lugar = 1; estado = "fim"; fimT = 0; Som.musica(null); Som.vento(0.2); sfx.win(); clarao = 0.5; texto("VOCÊ VOOU LENDO!", { tam: 44, vida: 3, col: "#ffd23f", y: 0.22 }); setTimeout(() => Voz.fala("Parabéns! Você voou lendo!"), 500); return; } p.bolha = 0; p.lugar = nv.sk ? 1 + rivais.filter((r) => r.lugar || r.s > p.s).length : 1; estado = "fim"; fimT = 0; Som.musica(null); Som.vento(0.2); sfx.win(); vibra(200); clarao = 0.5; save.voos++;
     const i = CURSOS.indexOf(c), e0 = save.estrelas[c.id] | 0; let e = 0; if (p.lugar <= 3) e |= 1; if (mis.moedas >= 150) e |= 2; if (mis.portal) e |= 4; save.estrelas[c.id] = e0 | e; if (nv.sk && (!save.melhor[c.id] || p.lugar < save.melhor[c.id])) save.melhor[c.id] = p.lugar; const rec = p.n > (save.recorde[c.id] | 0); if (rec) save.recorde[c.id] = p.n;
-    const premio = [0, 60, 40, 25][p.lugar] || 15; banco += premio; let asaOuro = false; if (CURSOS.every((q) => save.melhor[q.id] === 1) && Cofre.dar("ouro")) { asaOuro = true; save.ouro = 1; Cofre.usar("wing", "ouro"); } guardaMoedas(); persist(); final = { e, e0, premio, rec, asaOuro, i };
+    const premio = [0, 60, 40, 25][p.lugar] || 15; banco += premio; let asaOuro = false; if (CURSOS.every((q) => save.melhor[q.id] === 1) && Cofre.dar("ouro")) { asaOuro = true; save.ouro = 1; Cofre.usar("wing", "ouro"); } guardaMoedas(); persist(); window.Nuvem.partida({ Onde: c.nome, "Nível": nv.n, Lugar: nv.sk ? p.lugar : 0, Moedas: p.n, Segundos: Math.round(tempo), Batidas: mis.batidas || 0, "Portal": mis.portal ? "sim" : "não" }); final = { e, e0, premio, rec, asaOuro, i };
     texto(nv.sk ? (p.lugar === 1 ? "🏆 1º LUGAR! 🏆" : p.lugar + "º LUGAR!") : "QUE VOO LINDO!", { tam: 48, vida: 3, col: "#ffd23f", y: 0.22 }); Som.fala(p.lugar === 1 && nv.sk ? "Primeiro lugar! Parabéns, Lara!" : "Muito bem, Lara!");
   }
   let camK = 0;

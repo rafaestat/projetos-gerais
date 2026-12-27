@@ -27,6 +27,15 @@ Compartilhados: `cofre.js` (moedas, lojinha, desenhos) e `som.js` (som do menu e
 - **Para os pais** (`ler/#pais`): palavras lidas direto por semana, o que vale treinar, liberar ilhas, letra bastão ou
   minúscula, cópia do progresso e gravação da voz da família (fica só no aparelho, em IndexedDB).
 
+## ☁️ Progresso no Google Drive (`nuvem.js` e `nuvem/`)
+
+- Opcional. Cada celular joga sozinho e, com internet, conversa com uma planilha da família: manda o que mudou e recebe o
+  que veio dos outros. Moeda soma, recorde fica o maior, lição feita não volta atrás.
+- `nuvem/planilha.gs` é o script colado na planilha (só enxerga ela). Passo a passo em [`nuvem/`](nuvem/).
+- **O link do app (`/exec`) é a chave** e não pode entrar neste repositório, que é público. Fica só nos celulares.
+- Abas: **Resumo** (onde ela está, dia a dia, onde trava, por ilha, por atividade, jogos), **Respostas**, **Lições**,
+  **Jogos** e **Progresso** (o estado em JSON, não editar). Colunas novas são criadas sozinhas quando o jogo manda.
+
 ## 🪂 Asa-Delta (`voo/`)
 
 - **Arraste o dedo** e a Lara voa para lá. Moedas enchem o **TURBO** (botão da mão esquerda).

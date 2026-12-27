@@ -11,7 +11,7 @@
   const $ = (id) => document.getElementById(id), Cofre = window.Cofre, Som = window.Som, sfx = Som.sfx, TAU = Math.PI * 2, S = Math.sin, C = Math.cos, OUT = "#2b1d4a", FONT = "'Comic Sans MS','Chalkboard SE','Trebuchet MS',system-ui,sans-serif", AR = ["#ff4f6d", "#ff9a3d", "#ffe14d", "#5cd97a", "#4db5ff", "#a66cff"];
   const rand = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)], clamp = (v, a, b) => (v < a ? a : v > b ? b : v), hs = (i) => { const v = S(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
   const KEY = "lara.parque.v1", save = { figs: {}, baloes: 0, sol: 0, achou: 0, presentes: 0, dia: "", ganhoDia: "", ganho: 0, ultimo: "" }; Object.assign(save, Som.ler(KEY)); if (!save.figs || typeof save.figs !== "object") save.figs = {};
-  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* tudo bem */ } };
+  let velho = false; const persist = () => { if (velho) return; try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* tudo bem */ } };
   const agora = new Date(), hoje = agora.getFullYear() + "-" + (agora.getMonth() + 1) + "-" + agora.getDate(), hora = agora.getHours(), mes = agora.getMonth() + 1, dia = agora.getDate();
   const noite = hora >= 18 || hora < 6, tarde = hora === 17 || hora === 16, natal = (mes === 12 && dia <= 28) || (mes === 1 && dia <= 6 && dia > 2), anoNovo = (mes === 12 && dia >= 29) || (mes === 1 && dia <= 2), junho = mes === 6, criancas = mes === 10 && dia >= 10 && dia <= 14;
 
@@ -150,6 +150,10 @@
     } catch (e) { if (window.console) console.error(e); }
     requestAnimationFrame(laco);
   }
+  // progresso da família: busca o que outro celular fez; se mudou algo, redesenha o menu
+  { const N = window.Nuvem, m = /^#ligar=([\w-]+)$/.exec(location.hash); N.configura({ pode: () => !janela && !Cofre.open && !indo && !aviso, aoMudar: () => { velho = true; if (novo) sessionStorage.setItem("ligou", "1"); location.reload(); } }); let novo = false; const avisa = (ok) => conf.push({ txt: ok ? "CELULAR LIGADO!" : "NÃO CONSEGUI LIGAR", x: W / 2, y: H * 0.45, vx: 0, vy: -14, t: 3.5, r: Math.min(30, W * 0.07) }); if (sessionStorage.getItem("ligou")) { sessionStorage.removeItem("ligou"); setTimeout(() => avisa(true), 600); }
+    if (m) { history.replaceState(null, "", location.pathname); if (confirm("Ligar este celular ao progresso da Lara no Google Drive? O que ela fez aqui e nos outros celulares vai ser juntado.")) { N.liga(m[1]); novo = true; } }
+    N.sincroniza().then((r) => { if (novo && !velho) avisa(!r.erro); }); }
   saldo(); ajSom(); arrumaPresente(); confere(); resize(); if ("ResizeObserver" in window) new ResizeObserver(resize).observe($("jogos")); requestAnimationFrame(laco); setTimeout(mostraNova, 900);
   window.__menu = { save, FIGS, JOGOS, balao, mostraNova, esconde() { proxD = 0; }, get dino() { return dino; }, get baloes() { return baloes; }, get aviso() { return aviso; }, get janela() { return janela; } };
 })();

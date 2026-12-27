@@ -98,6 +98,9 @@
     <div class="topo"><h2>Para a mamãe e o papai</h2><button id="paisX" class="bola" aria-label="Fechar">✕</button></div>
     <section><h3>Como ela está indo</h3><p id="resumo"></p><table id="tab"></table><p style="margin-top:10px" id="treinar"></p></section>
     <section><h3>Guardar o progresso</h3><p id="guardado"></p><div class="fila"><button id="guardar" class="bt">Guardar uma cópia</button><button id="trazer" class="bt leve">Trazer uma cópia</button><input id="arq" type="file" accept=".txt,.json,text/plain,application/json" class="hidden" /></div><p id="copiaTxt" style="margin-top:10px" role="status"></p></section>
+    <section id="secNuvem"><h3>Progresso no Google Drive</h3><p id="nuvemTxt" role="status"></p>
+      <div id="nuvemOff"><div class="fila"><input id="nuvemUrl" type="url" inputmode="url" placeholder="Cole aqui o link que termina em /exec" aria-label="Link da planilha" style="flex:1;min-width:200px;font-size:16px;padding:12px;border:2px solid #cfc3e6;border-radius:12px;user-select:text;-webkit-user-select:text" /><button id="nuvemLiga" class="bt">Ligar</button></div><p style="margin-top:10px"><a href="../nuvem/">Primeira vez? Veja o passo a passo</a></p></div>
+      <div id="nuvemOn" class="fila"><button id="nuvemJa" class="bt">Atualizar agora</button><button id="nuvemOutro" class="bt leve">Ligar outro celular</button><button id="nuvemDes" class="bt leve">Desligar deste celular</button></div></section>
     <section><h3>Letra</h3><div class="fila" id="letras"></div></section>
     <section id="secGravar"><h3>Gravar a sua voz</h3><p>A voz do celular às vezes erra sílaba solta. Se quiser, grave a sua: toque no microfone, fale e toque de novo. Fica só neste celular e não entra na cópia.</p><div class="fila" id="gravSem"></div><div id="gravar"></div><p id="gravTxt" style="margin-top:8px" role="status"></p></section>
   </div>
@@ -106,6 +109,7 @@
   <script src="../cofre.js"></script>
   <script src="../som.js"></script>
   <script src="../copia.js"></script>
+  <script src="../nuvem.js"></script>
   <script src="licoes.js"></script>
   <script src="voz.js"></script>
   <script src="game.js"></script>

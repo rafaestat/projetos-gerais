@@ -2817,6 +2817,7 @@
     const fresh = [0, 1, 2].filter((i) => bits & (1 << i) && !(old & (1 << i))).length, prize = [30, 20, 10][p - 1] || 5, total = player.got + prize + fresh * 15;
     save.stars[trackIdx] = old | bits; persist();
     Cofre.add(total); renderTrackStars();
+    window.Nuvem.partida({ Onde: TRACKS[trackIdx].name, "Nível": CC.label, Lugar: p, Moedas: player.got, Segundos: Math.round(raceT / 60), Personagem: me.name, Modo: gp ? (mode === "space" ? "Espaço" : "Copa") : "Livre" });
     resSub.textContent = p + "º lugar  •  " + player.got + " + " + (prize + fresh * 15) + " = " + total + " moedas no cofrinho!";
     $("res-stars").innerHTML = rows.map((m) => '<div class="mis' + (m[2] ? " ok" : "") + '"><b>★</b><span>' + m[0] + " " + m[1] + "</span></div>").join("");
     $("res-stars").classList.remove("hidden");

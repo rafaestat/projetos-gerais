@@ -1,6 +1,6 @@
 /* Service Worker — "rede primeiro": sempre busca a versao mais nova quando
    tem internet, e usa a copia guardada so quando estiver offline. */
-const CACHE = "joguinhos-lara-v19-escolinha";
+const CACHE = "joguinhos-lara-v20-nuvem";
 const ASSETS = [
   "./",
   "./index.html",
@@ -8,6 +8,7 @@ const ASSETS = [
   "./cofre.js",
   "./som.js",
   "./copia.js",
+  "./nuvem.js",
   "./ler/",
   "./ler/index.html",
   "./ler/licoes.js",
@@ -49,6 +50,7 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  if (new URL(e.request.url).origin !== location.origin) return;   // a planilha da família nunca vem da memória
   e.respondWith(
     fetch(e.request)
       .then((res) => {

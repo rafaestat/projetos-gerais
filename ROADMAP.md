@@ -143,6 +143,11 @@ Falta o teste que importa: a Lara jogando.
 - Jogo de leitura alinhado ao plano de férias, voo das palavras, área dos pais e cópia do progresso.
 - Falta: ouvir a voz do celular dela nas sílabas soltas (se soar errado, gravar a da família) e o Patelli dizer a letra.
 
+## ✅ Sprint 1.11 — Progresso no Google Drive (código entregue em 27/12/2026)
+
+- Junta o progresso entre celulares, funciona sem internet e registra respostas, lições e partidas.
+- Testado com uma planilha simulada. Falta: publicar o script na planilha de verdade e ligar o primeiro celular.
+
 ## 🔜 Sprint 2 — "Teste com a Lara" (próxima)
 
 A Sprint 2 depende do **teste com a Lara**. Antes de programar mais, o ideal é ela

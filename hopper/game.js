@@ -2198,6 +2198,7 @@
     voo.size(W, H); musicPlay(3, 1);
     voo.start(dir, (n) => {
       if (n) Cofre.add(n);
+      if (window.Nuvem) window.Nuvem.partida({ Onde: dir > 0 ? "Foguete: ida" : "Foguete: volta", Moedas: n, Segundos: Math.round((voo.V && voo.V.t) || 0) });
       const rec = n > (save.voo || 0); if (rec) { save.voo = n; persist(); }
       startGame(next);
       if (n) addText((rec ? "Recorde da viagem: " : "Viagem: ") + n + " moedas!", { sx: 0.5, sy: 0.42, size: 32, col: "#ffe14d", life: 3 });
@@ -2330,6 +2331,7 @@
     const bonus = rating * 50 + born * 10; bank += bonus;   // prêmio pelas estrelas e pelos filhotes
     $("endStars").textContent = "🪙 " + nStars + " + " + bonus + "   🥚 " + born + "/" + EGG_N + "   🦖 " + kills;
     flushBank();
+    if (window.Nuvem) window.Nuvem.partida({ Onde: "Fase " + (LV + 1), Moedas: nStars, Segundos: Math.round(playT), Filhotes: born, Mortos: kills });
     $("endBest").textContent = (save.newBest ? "Novo recorde! " : "Recorde: ") + save.best + " moedas  •  🏆 " + (save.wins || 0);
     const lastLv = LV === LEVELS.length - 1;
     $("endTitle").textContent = lastLv ? "Você zerou o jogo! 👑" : "Fase " + (LV + 1) + " completa! 🏆";
