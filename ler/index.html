@@ -59,6 +59,9 @@
     .voa { position: fixed; z-index: 9; pointer-events: none; transition: transform 0.45s cubic-bezier(0.4, -0.4, 0.8, 0.6), opacity 0.45s; }
     #figura { font-size: clamp(56px, 18vw, 96px); line-height: 1.05; display: flex; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; } #figura canvas { width: 1.15em; height: 1.15em; }
 
+    #tpG { flex: none; background: #2b1d4a; color: #7dffb0; border: 3px solid #fff; border-radius: 99px; padding: 6px 11px; font-size: 18px; font-weight: bold; white-space: nowrap; } #tpG.sobe { animation: sobe 0.7s; background: #2f9e5b; color: #fff; } @keyframes sobe { 40% { transform: scale(1.35); } }
+    #tpCfg > div { margin-bottom: 10px; } #tpCfg b { display: block; margin-bottom: 5px; font-size: 15px; }
+
     /* ---------- fim / pausa / pais ---------- */
     #fim { background: linear-gradient(180deg, rgba(43, 29, 74, 0.1), rgba(43, 29, 74, 0.6)); justify-content: flex-end; z-index: 5; gap: 12px; text-align: center; }
     #fim .cx { background: #fffdf5; border: 5px solid #ffe14d; border-radius: 30px; padding: 14px 18px 18px; width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 10px; } #fim h2 { font-size: clamp(24px, 7.4vw, 36px); color: #d6286a; line-height: 1.05; } #fim .est { font-size: 46px; line-height: 1; color: #ddd3ea; } #fim .est b { color: #ffb400; } #fim p { font-weight: bold; font-size: 18px; }
@@ -86,17 +89,18 @@
 
   <div id="licao" class="tela hidden">
     <canvas id="cena" aria-hidden="true"></canvas>
-    <div class="topo"><button id="sai" class="bola" aria-label="Voltar para o mapa">✕</button><div id="barra"><i></i><canvas id="barraLara" width="92" height="92"></canvas></div></div>
+    <div class="topo"><button id="sai" class="bola" aria-label="Voltar para o mapa">✕</button><div id="barra"><i></i><canvas id="barraLara" width="92" height="92"></canvas></div><div id="tpG" class="hidden" role="status"></div></div>
     <button id="semSom" class="hidden">🔇 Toque para ligar o som</button>
     <div id="espaco"></div>
     <div id="mesa" aria-live="polite"><div id="pede"><button id="falaBt" aria-label="Ouvir de novo">🔊</button><span id="pedeTxt"></span></div><div id="figura"></div><div id="palavra" class="ler"></div><div id="vagas" class="ler"></div><div id="opcoes"></div></div>
   </div>
 
-  <div id="fim" class="tela hidden"><div class="cx"><h2 id="fimTit"></h2><div id="fimEst" class="est"></div><p id="fimTxt"></p><button id="fimProx" class="grande"></button><button id="fimMapa" class="medio">🗺️ Mapa</button></div></div>
+  <div id="fim" class="tela hidden"><div class="cx"><h2 id="fimTit"></h2><div id="fimEst" class="est"></div><p id="fimTxt"></p><button id="fimProx" class="grande"></button><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button id="fimMapa" class="medio">🗺️ Mapa</button><a id="fimJoga" class="medio hidden" style="background:#2f9e5b" href="../">🎮 Jogar</a></div></div></div>
 
   <div id="pais" class="tela hidden">
     <div class="topo"><h2>Para a mamãe e o papai</h2><button id="paisX" class="bola" aria-label="Fechar">✕</button></div>
     <section><h3>Como ela está indo</h3><p id="resumo"></p><table id="tab"></table><p style="margin-top:10px" id="treinar"></p></section>
+    <section><h3>Tempo de joguinho</h3><p id="tpTxt" role="status"></p><div id="tpCfg"></div><p style="margin-top:10px">A Escolinha não gasta esse tempo. O voo das palavras gasta.</p><div class="fila"><button id="tpLibera" class="bt"></button><button id="tpLiga" class="bt leve"></button></div></section>
     <section><h3>Guardar o progresso</h3><p id="guardado"></p><div class="fila"><button id="guardar" class="bt">Guardar uma cópia</button><button id="trazer" class="bt leve">Trazer uma cópia</button><input id="arq" type="file" accept=".txt,.json,text/plain,application/json" class="hidden" /></div><p id="copiaTxt" style="margin-top:10px" role="status"></p></section>
     <section id="secNuvem"><h3>Progresso no Google Drive</h3><p id="nuvemTxt" role="status"></p>
       <div id="nuvemOff"><div class="fila"><input id="nuvemUrl" type="url" inputmode="url" placeholder="Cole aqui o link que termina em /exec" aria-label="Link da planilha" style="flex:1;min-width:200px;font-size:16px;padding:12px;border:2px solid #cfc3e6;border-radius:12px;user-select:text;-webkit-user-select:text" /><button id="nuvemLiga" class="bt">Ligar</button></div><p style="margin-top:10px"><a href="../nuvem/">Primeira vez? Veja o passo a passo</a></p></div>
@@ -110,6 +114,7 @@
   <script src="../som.js"></script>
   <script src="../copia.js"></script>
   <script src="../nuvem.js"></script>
+  <script src="../tempo.js"></script>
   <script src="licoes.js"></script>
   <script src="voz.js"></script>
   <script src="game.js"></script>

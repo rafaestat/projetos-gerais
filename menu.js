@@ -57,7 +57,7 @@
   ];
   let indo = false; const cartoes = [];
   function abre(j, a) {
-    if (indo) return; indo = true; Som.init(); let alvo = j; if (!j.url) { const l = JOGOS.filter((q) => q.url && q.id !== save.ultimo); alvo = pick(l); save.ultimo = alvo.id; persist(); let n = 0; const roda = () => { cartoes.forEach((c, i) => { c.a.style.outline = n < 12 && JOGOS[i].url && i === n % 6 ? "7px solid #ffe14d" : n >= 12 && JOGOS[i] === alvo ? "9px solid #ff3d77" : ""; }); if (n < 12) { sfx.blip(); n++; setTimeout(roda, 85); } else { sfx.gift(); setTimeout(() => { location.href = alvo.url; }, 520); } }; roda(); return; }
+    if (indo) return; if (j.id !== "ler" && Tempo.acabou()) { Som.init(); sfx.boing(); verTempo(); return; } indo = true; Som.init(); let alvo = j; if (!j.url) { const l = JOGOS.filter((q) => q.url && q.id !== save.ultimo); alvo = pick(l); save.ultimo = alvo.id; persist(); let n = 0; const roda = () => { cartoes.forEach((c, i) => { c.a.style.outline = n < 12 && JOGOS[i].url && i === n % 6 ? "7px solid #ffe14d" : n >= 12 && JOGOS[i] === alvo ? "9px solid #ff3d77" : ""; }); if (n < 12) { sfx.blip(); n++; setTimeout(roda, 85); } else { sfx.gift(); setTimeout(() => { location.href = alvo.url; }, 520); } }; roda(); return; }
     a.classList.add("vai"); sfx.magia(); setTimeout(() => { location.href = alvo.url; }, 190); setTimeout(() => { indo = false; a.classList.remove("vai"); }, 2500);
   }
   for (const j of JOGOS) {
@@ -65,6 +65,13 @@
     if (j.novo) { const q = document.createElement("span"); q.className = "novo"; q.textContent = "NOVO!"; a.append(q); } if (j.pts) { const q = document.createElement("span"); q.className = "pts"; q.textContent = j.pts; a.append(q); }
     a.addEventListener("click", (e) => { e.preventDefault(); if (!e.defaultPrevented || !engoliu) abre(j, a); }); $("jogos").append(a); cartoes.push({ a, c, j, w: 0, h: 0 });
   }
+  // tempo de joguinho: a faixa no topo mostra quanto dá para jogar agora
+  const Tempo = window.Tempo; function verTempo() { if (janela) return; janela = "tempo"; Tempo.painel(() => { janela = ""; faixa(); }); }
+  function faixa() {
+    const e = Tempo.estado(), b = $("tempoBt"), z = Tempo.acabou(); b.classList.toggle("hidden", !e.liga); b.classList.toggle("zero", z); document.body.classList.toggle("semTempo", z); if (!e.liga) return; const f = Math.max(0, e.quando - Date.now());
+    b.querySelector("b").style.width = (z ? (e.doDia > 0 ? 100 - Math.min(100, f / (e.cfg.pausa * 600)) : 0) : (e.tem / e.max) * 100) + "%"; b.querySelector("span").textContent = !z ? "⏳ " + Tempo.minutos(Tempo.min(e.tem)) + " para jogar" : e.doDia > 0 ? "😴 Volta às " + Tempo.relogio(e.quando) : "🌙 Amanhã tem mais";
+  }
+  $("tempoBt").addEventListener("click", () => { Som.init(); sfx.blip(); verTempo(); }); faixa(); setInterval(faixa, 1000);
   addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });   // voltou pelo botão do celular: atualiza moedas e figurinhas
 
   /* ---------------- figurinhas: 28, ganhas em qualquer jogo ---------------- */
@@ -154,6 +161,7 @@
   { const N = window.Nuvem, m = /^#ligar=([\w-]+)$/.exec(location.hash); N.configura({ pode: () => !janela && !Cofre.open && !indo && !aviso, aoMudar: () => { velho = true; if (novo) sessionStorage.setItem("ligou", "1"); location.reload(); } }); let novo = false; const avisa = (ok) => conf.push({ txt: ok ? "CELULAR LIGADO!" : "NÃO CONSEGUI LIGAR", x: W / 2, y: H * 0.45, vx: 0, vy: -14, t: 3.5, r: Math.min(30, W * 0.07) }); if (sessionStorage.getItem("ligou")) { sessionStorage.removeItem("ligou"); setTimeout(() => avisa(true), 600); }
     if (m) { history.replaceState(null, "", location.pathname); if (confirm("Ligar este celular ao progresso da Lara no Google Drive? O que ela fez aqui e nos outros celulares vai ser juntado.")) { N.liga(m[1]); novo = true; } }
     N.sincroniza().then((r) => { if (novo && !velho) avisa(!r.erro); }); }
+  if (location.hash === "#tempo") { history.replaceState(null, "", location.pathname); if (Tempo.acabou()) verTempo(); }
   saldo(); ajSom(); arrumaPresente(); confere(); resize(); if ("ResizeObserver" in window) new ResizeObserver(resize).observe($("jogos")); requestAnimationFrame(laco); setTimeout(mostraNova, 900);
   window.__menu = { save, FIGS, JOGOS, balao, mostraNova, esconde() { proxD = 0; }, get dino() { return dino; }, get baloes() { return baloes; }, get aviso() { return aviso; }, get janela() { return janela; } };
 })();

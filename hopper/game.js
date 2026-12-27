@@ -2493,7 +2493,8 @@
   }
 
   if (window.Nuvem) window.Nuvem.configura({ onde: () => (state === "rocket" ? { Onde: "Foguete", Segundos: Math.round((voo.V && voo.V.t) || 0) } : state === "play" && mode !== "win" ? { Onde: "Fase " + (LV + 1), Etapa: mode === "barriga" ? "barriga" : boss.state === "sleep" ? "labirinto" : "gigante", Moedas: nStars, Segundos: Math.round(playT) } : null) });
-  $("casa").addEventListener("click", (e) => { e.stopPropagation(); Cofre.sair("../", () => { flushBank(); if (state === "rocket" && voo.V && voo.V.coins > 0) Cofre.add(voo.V.coins); }); });
+  const guardaTudo = () => { flushBank(); if (state === "rocket" && voo.V && voo.V.coins > 0) Cofre.add(voo.V.coins); }; addEventListener("tempo-acabou", guardaTudo);
+  $("casa").addEventListener("click", (e) => { e.stopPropagation(); Cofre.sair("../", guardaTudo); });
   $("play").addEventListener("click", () => startGame(sel));
   $("again").addEventListener("click", endNext);
   sndBtn.addEventListener("click", (e) => { e.stopPropagation(); save.muted = !save.muted; persist(); initAudio(); setSound(); });

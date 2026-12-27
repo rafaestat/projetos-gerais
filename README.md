@@ -27,6 +27,14 @@ Compartilhados: `cofre.js` (moedas, lojinha, desenhos) e `som.js` (som do menu e
 - **Para os pais** (`ler/#pais`): palavras lidas direto por semana, o que vale treinar, liberar ilhas, letra bastão ou
   minúscula, cópia do progresso e gravação da voz da família (fica só no aparelho, em IndexedDB).
 
+## ⏳ Tempo de joguinho (`tempo.js`)
+
+- Um tanque de **15 minutos** esvazia enquanto um jogo está na tela e enche de novo **2 horas** depois. Máximo de **45 minutos por dia**.
+- A Escolinha não gasta tempo. Cada resposta certa de primeira põe **+1 minuto** no tanque, sem passar de 15 nem dos 45 do dia.
+- Avisa quando faltam 2 minutos e 30 segundos; no fim guarda as moedas e volta para o menu, com a hora em que libera.
+- **Para os pais** (`ler/#pais`): mudar os quatro números, liberar mais uma vez, desligar o limite e ver os minutos por dia.
+- Chave `lara.tempo.v1`; entre celulares ligados à planilha o tempo é um só. Não entra na cópia em arquivo, para uma cópia antiga não zerar o tempo.
+
 ## ☁️ Progresso no Google Drive (`nuvem.js` e `nuvem/`)
 
 - Opcional. Cada celular joga sozinho e, com internet, conversa com uma planilha da família: manda o que mudou e recebe o

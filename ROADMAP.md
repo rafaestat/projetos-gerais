@@ -149,6 +149,11 @@ Falta o teste que importa: a Lara jogando.
 - Estatísticas para decidir melhorias: versão do jogo, desistências, fluidez, erros técnicos e histórico por dia.
 - Testado com uma planilha simulada. Falta: publicar o script na planilha de verdade e ligar o primeiro celular.
 
+## ✅ Sprint 1.12 — Tempo de joguinho (entregue em 27/12/2026)
+
+- 15 minutos seguidos, 45 por dia, 2 horas de descanso, minutos ganhos com palavrinhas e ajustes na área dos pais.
+- Falta: ver com a Lara se ela entende o tanque e se o fim no meio da corrida incomoda.
+
 ## 🔜 Sprint 2 — "Teste com a Lara" (próxima)
 
 A Sprint 2 depende do **teste com a Lara**. Antes de programar mais, o ideal é ela

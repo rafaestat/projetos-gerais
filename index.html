@@ -35,6 +35,9 @@
     .jogo .novo { position: absolute; top: 8px; left: 8px; background: #ff3d77; color: #fff; border: 3px solid #fff; border-radius: 99px; font-size: 14px; font-weight: bold; padding: 2px 10px; transform: rotate(-6deg); }
     .jogo .pts { position: absolute; top: 8px; right: 8px; background: rgba(43, 29, 74, 0.7); color: #ffe14d; border-radius: 99px; font-size: 14px; font-weight: bold; padding: 3px 10px; }
 
+    #tempoBt { width: 100%; max-width: 900px; flex: none; display: flex; align-items: center; gap: 10px; background: #2b1d4a; color: #fff; border: 4px solid #fff; border-radius: 99px; padding: 6px 14px; font-size: clamp(15px, 4.3vw, 19px); line-height: 1.1; }
+    #tempoBt i { flex: 0 0 34%; height: 18px; border-radius: 99px; background: rgba(255, 255, 255, 0.25); overflow: hidden; } #tempoBt i b { display: block; height: 100%; border-radius: 99px; background: #7dffb0; } #tempoBt span { flex: 1; text-align: left; } #tempoBt.zero i b { background: #ffe14d; }
+    .semTempo .jogo:not(.largo) canvas { filter: grayscale(0.85) brightness(0.75); } .semTempo .jogo:not(.largo)::after { content: "💤"; position: absolute; inset: 0 0 16px; display: flex; align-items: center; justify-content: center; font-size: 50px; }
     .jogo.largo { grid-column: span 2; }
     #paisLk { color: #fff; background: rgba(43, 29, 74, 0.55); border-radius: 99px; padding: 6px 16px; font-size: 14px; text-decoration: none; font-weight: bold; }
     footer { width: 100%; max-width: 620px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -57,7 +60,7 @@
     .fig { aspect-ratio: 0.92; border-radius: 18px; background: rgba(255, 255, 255, 0.26); border: 3px dashed rgba(255, 255, 255, 0.7); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-size: 12px; line-height: 1.05; gap: 3px; padding: 2px; }
     .fig .e { font-size: 34px; line-height: 1.1; filter: grayscale(1) brightness(0.35); opacity: 0.45; } .fig.tem { background: #fffdf5; border: 4px solid #fff; color: #2b1d4a; box-shadow: 0 4px 0 rgba(43, 29, 74, 0.3); transform: rotate(var(--r)); } .fig.tem .e { filter: none; opacity: 1; font-size: 38px; }
     @media (min-aspect-ratio: 1/1) { #jogos { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(96px, 1fr); } }
-    @media (max-height: 520px) { #tudo { gap: 7px; } h1 { font-size: 18px; display: flex; justify-content: center; align-items: center; gap: 10px; } h1 b { font-size: 1.4em; } .bola { width: 44px; height: 44px; } .jogo { border-radius: 20px; border-width: 4px; } footer { max-width: 560px; } .baixo { flex-direction: row; justify-content: center; gap: 8px; padding: 3px 6px; } .baixo .e { font-size: 24px; } .janela { gap: 6px; } #presCx { width: 40vh; height: 40vh; } }
+    @media (max-height: 520px) { #tudo { gap: 7px; } #tempoBt { padding: 2px 12px; border-width: 3px; font-size: 14px; } #tempoBt i { height: 12px; } #jogos { flex: 1 0 auto; grid-auto-rows: minmax(84px, 1fr); } h1 { font-size: 18px; display: flex; justify-content: center; align-items: center; gap: 10px; } h1 b { font-size: 1.4em; } .bola { width: 44px; height: 44px; } .jogo { border-radius: 20px; border-width: 4px; } footer { max-width: 560px; } .baixo { flex-direction: row; justify-content: center; gap: 8px; padding: 3px 6px; } .baixo .e { font-size: 24px; } .janela { gap: 6px; } #presCx { width: 40vh; height: 40vh; } }
     @media (prefers-reduced-motion: reduce) { .baixo.tem .e { animation: none; } }
   </style>
 </head>
@@ -69,13 +72,14 @@
       <h1>Joguinhos da <b aria-label="Lara"><span>L</span><span>A</span><span>R</span><span>A</span></b></h1>
       <button id="som" class="bola" aria-label="Som">🔊</button>
     </header>
+    <button id="tempoBt" class="hidden"><i><b></b></i><span></span></button>
     <main id="jogos"></main>
     <footer>
       <button id="presente" class="baixo"><span class="e">🎁</span>Presente</button>
       <button id="figBt" class="baixo"><span class="e">📒</span>Figurinhas</button>
       <button id="lojinhaBt" class="baixo"><span class="e">🛍️</span><span id="saldo">0</span></button>
     </footer>
-    <a id="paisLk" href="ler/#pais">👨‍👩‍👧 Pais: progresso e cópia</a>
+    <a id="paisLk" href="ler/#pais">👨‍👩‍👧 Pais: tempo e progresso</a>
   </div>
   <canvas id="frente" aria-hidden="true"></canvas>
 
@@ -86,6 +90,7 @@
   <script src="som.js"></script>
   <script src="copia.js"></script>
   <script src="nuvem.js"></script>
+  <script src="tempo.js"></script>
   <script src="menu.js"></script>
   <script>
     if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

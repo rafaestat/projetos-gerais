@@ -11,7 +11,7 @@
    ==================================================================== */
 window.Nuvem = (() => {
   "use strict";
-  const K = "lara.nuvem.v1", F = "lara.nuvem.fila", MAXF = 3000, VERSAO = "v12";   // suba a versão a cada melhoria: é ela que separa o antes do depois nas estatísticas
+  const K = "lara.nuvem.v1", F = "lara.nuvem.fila", MAXF = 3000, VERSAO = "v13";   // suba a versão a cada melhoria: é ela que separa o antes do depois nas estatísticas
   const le = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }, igual = (a, b) => ordenado(a) === ordenado(b), copia = (o) => (o === undefined ? undefined : JSON.parse(JSON.stringify(o)));
   function ordenado(o) { return o && typeof o === "object" && !Array.isArray(o) ? "{" + Object.keys(o).sort().map((k) => k + ":" + ordenado(o[k])).join() + "}" : JSON.stringify(o) + ""; }
   /* regras: soma, maior, menor (0 = ainda não tem), bits, tempo (data maior), meu (não sai deste celular), ult (quem mexeu por último) */
@@ -22,6 +22,7 @@ window.Nuvem = (() => {
     "asaDelta.v1": { muted: "meu", estrelas: { "*": "bits" }, melhor: { "*": "menor" }, voos: "soma", portais: "soma", aros: "soma", curso: "ult", nivel: "ult" },
     "lara.parque.v1": { dia: "data", ganhoDia: "data", baloes: "soma", sol: "soma", presentes: "soma" },
     "laraLer.v1": { muted: "meu", itens: { "*": "item" }, sil: { "*": { ok: "soma", er: "soma" } }, dias: { "*": "soma" }, filhotes: "soma", atual: "licao" },
+    "lara.tempo.v1": { cfg: { "*": "ult" }, dias: { "*": { "*": "soma" } }, t: "soma", volta: "maior", ult: "maior", vazio: "maior" },
   }, CHAVES = Object.keys(R), SO_ULT = { char: 1, color: 1, cc: 1 };
   const obj = (o) => o && typeof o === "object" && !Array.isArray(o), dt = (s) => { const m = String(s || "").split("-").map(Number); return m.length === 3 ? m[0] * 10000 + m[1] * 100 + m[2] : 0; };
   function junta(r, b, l, v, nome) {   // b = era, l = aqui, v = lá
@@ -73,7 +74,7 @@ window.Nuvem = (() => {
   let qn = 0, qt = 0, eng = 0, qu = 0; requestAnimationFrame(function conta(t) { const d = t - qu; qu = t; if (d > 0 && d < 1000 && !document.hidden) { qn++; qt += d; if (d > 100) eng++; } requestAnimationFrame(conta); });
   function fecha() { if (vis) seg += (Date.now() - vis) / 1000; vis = 0; if (pg && seg >= 5) anota("Jogos", { Jogo: JOGO, "O que houve": "tempo", Segundos: Math.round(seg), "Quadros por segundo": qt > 1000 ? Math.round((qn / qt) * 1000) : "", Engasgos: eng, Tela: innerWidth + "x" + innerHeight }); seg = qn = qt = eng = 0; }
   // desistência: cada jogo conta em que ponto ela estava
-  let onde = null, disse = false; function saiu() { let o = null; try { o = onde && onde(); } catch (e) { /* o jogo ainda não começou */ } if (o && !disse) { disse = true; setTimeout(() => { disse = false; }, 800); anota("Jogos", { Jogo: JOGO, "O que houve": "saiu no meio", ...o }); } } addEventListener("pagehide", saiu);
+  let onde = null, disse = false; function saiu() { let o = null; try { o = onde && onde(); } catch (e) { /* o jogo ainda não começou */ } if (o && !disse) { disse = true; setTimeout(() => { disse = false; }, 800); anota("Jogos", { Jogo: JOGO, "O que houve": window.Tempo && window.Tempo.fim ? "acabou o tempo" : "saiu no meio", ...o }); } } addEventListener("pagehide", () => { if (!(window.Tempo && window.Tempo.fim)) saiu(); });   // fim do tempo já foi anotado
   // erro de programa: anota uma vez cada, no máximo cinco por visita
   const vistos = new Set(); function erro(t, l) { t = String(t || "").slice(0, 160); if (!t || vistos.has(t) || vistos.size >= 5) return; vistos.add(t); anota("Técnico", { Jogo: JOGO, Erro: t, Lugar: String(l || "").slice(-60), Navegador: navigator.userAgent.slice(0, 120) }); } addEventListener("error", (e) => erro(e.message, (e.filename || "").split("/").slice(-2).join("/") + ":" + e.lineno)); addEventListener("unhandledrejection", (e) => erro(e.reason && e.reason.message || e.reason, "promessa"));
   document.addEventListener("visibilitychange", () => { if (document.hidden) { fecha(); if (m.onde && navigator.onLine !== false) sincroniza(true); } else vis = Date.now(); }); addEventListener("pagehide", fecha);

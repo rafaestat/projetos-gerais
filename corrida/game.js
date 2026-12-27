@@ -3724,6 +3724,7 @@
   $("resume-btn").addEventListener("click", resume);
   // sair no meio não perde as moedas que ela já pegou
   function guardaMoedas() { if (player && player.got > 0) { Cofre.add(player.got); player.got = 0; } }
+  addEventListener("tempo-acabou", guardaMoedas);
   $("quit-btn").addEventListener("click", () => { window.Nuvem.saiu(); guardaMoedas(); goMenu(); });
   window.Nuvem.configura({ onde: () => (["race", "count", "pause"].includes(state) && player ? { Onde: TRACKS[trackIdx].name, "Nível": CC.label, Moedas: player.got, Segundos: Math.round(raceT / 60), Lugar: player.rank || "", Volta: player.lap || "" } : null) });
   $("casa-btn").addEventListener("click", () => { guardaMoedas(); location.href = "../"; });
