@@ -146,6 +146,7 @@ Falta o teste que importa: a Lara jogando.
 ## ✅ Sprint 1.11 — Progresso no Google Drive (código entregue em 27/12/2026)
 
 - Junta o progresso entre celulares, funciona sem internet e registra respostas, lições e partidas.
+- Estatísticas para decidir melhorias: versão do jogo, desistências, fluidez, erros técnicos e histórico por dia.
 - Testado com uma planilha simulada. Falta: publicar o script na planilha de verdade e ligar o primeiro celular.
 
 ## 🔜 Sprint 2 — "Teste com a Lara" (próxima)

@@ -33,8 +33,9 @@ Compartilhados: `cofre.js` (moedas, lojinha, desenhos) e `som.js` (som do menu e
   que veio dos outros. Moeda soma, recorde fica o maior, lição feita não volta atrás.
 - `nuvem/planilha.gs` é o script colado na planilha (só enxerga ela). Passo a passo em [`nuvem/`](nuvem/).
 - **O link do app (`/exec`) é a chave** e não pode entrar neste repositório, que é público. Fica só nos celulares.
-- Abas: **Resumo** (onde ela está, dia a dia, onde trava, por ilha, por atividade, jogos), **Respostas**, **Lições**,
-  **Jogos** e **Progresso** (o estado em JSON, não editar). Colunas novas são criadas sozinhas quando o jogo manda.
+- Abas: **Resumo** (onde ela está, onde trava, onde desiste, fluidez, comparação por versão), **Histórico** (uma linha por
+  dia), **Respostas**, **Lições**, **Jogos**, **Técnico** (erros) e **Progresso** (o estado em JSON, não editar).
+- A cada melhoria, suba `VERSAO` em `nuvem.js`: é o que separa o antes do depois. Colunas novas são criadas sozinhas quando o jogo manda.
 
 ## 🪂 Asa-Delta (`voo/`)
 

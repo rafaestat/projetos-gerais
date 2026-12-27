@@ -358,7 +358,7 @@
   }
   function pausa() { if (!["voo", "conta", "fim"].includes(estado)) return; antesPausa = estado; estado = "pausa"; Som.pausa(true); telas("pausa"); }
   function continua() { if (estado !== "pausa") return; estado = antesPausa; Som.pausa(false); telas(null); }
-  $("jogar").addEventListener("click", () => comeca(CURSOS.indexOf(c), NIVEIS.indexOf(nv))); $("ouve").addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); if (estado === "voo" || estado === "conta") dizPalavra(); }); $("resProx").addEventListener("click", () => ler ? (location.href = "../ler/") : comeca((final.i + 1) % 5, NIVEIS.indexOf(nv))); $("resDeNovo").addEventListener("click", () => ler ? comecaLer(ler.w) : comeca(final.i, NIVEIS.indexOf(nv))); $("resMenu").addEventListener("click", vaiMenu); $("pausaBt").addEventListener("click", pausa); $("volta").addEventListener("click", continua); $("sai").addEventListener("click", () => { if (ler) { guardaMoedas(); location.href = "../ler/"; } else vaiMenu(); });
+  $("jogar").addEventListener("click", () => comeca(CURSOS.indexOf(c), NIVEIS.indexOf(nv))); $("ouve").addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); if (estado === "voo" || estado === "conta") dizPalavra(); }); $("resProx").addEventListener("click", () => ler ? (location.href = "../ler/") : comeca((final.i + 1) % 5, NIVEIS.indexOf(nv))); $("resDeNovo").addEventListener("click", () => ler ? comecaLer(ler.w) : comeca(final.i, NIVEIS.indexOf(nv))); $("resMenu").addEventListener("click", vaiMenu); $("pausaBt").addEventListener("click", pausa); $("volta").addEventListener("click", continua); $("sai").addEventListener("click", () => { window.Nuvem.saiu(); if (ler) { guardaMoedas(); location.href = "../ler/"; } else vaiMenu(); });
   $("som").addEventListener("click", () => { Som.mudar(!Som.mudo); save.muted = Som.mudo; montaMenu(); }); bt.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); if (p.en < 1 && p.turbo <= 0) sfx.bump(); turbo(); });
   const loja = { onBuy: () => { sfx.portal(); sfx.big(); }, onUse: () => sfx.blip(), onNo: () => sfx.bump(), onClose: () => pintaChapeu() }; Cofre.button($("loja"), loja); Cofre.button($("loja2"), loja);
 
@@ -372,6 +372,7 @@
   addEventListener("pagehide", guardaMoedas);
   document.addEventListener("pointerdown", () => { if (estado === "menu" && !Som.musicOn) Som.musica("menu"); });
 
+  window.Nuvem.configura({ onde: () => (["voo", "conta", "pausa"].includes(estado) ? { Onde: ler ? "Voo das palavras " + ler.w : c.nome, "Nível": nv.n, Moedas: p.n, Segundos: Math.round(tempo), "Percurso %": Math.round(prog() * 100), Batidas: mis.batidas || 0 } : null) });
   let ult = 0, solto = true;
   function laco(t) { const ms = t - ult, dt = Math.min(0.05, ms / 1000) || 0.016; if (ult && estado === "voo") regula(ms); ult = t; if (solto) try { controle(); if (estado !== "pausa" && !Cofre.open) { atualiza(dt); render(dt); } } catch (e) { if (window.console) console.error(e); } requestAnimationFrame(laco); }
   safeT = parseFloat(getComputedStyle($("safe")).paddingTop) || 0; vaiMenu(); { const m = /^#ler-([0-7])$/.exec(location.hash); if (m) comecaLer(+m[1]); } requestAnimationFrame(laco);

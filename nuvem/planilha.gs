@@ -4,8 +4,8 @@
  * @OnlyCurrentDoc
  */
 var SITE = 'https://rafaestat.github.io/projetos-gerais/';
-var ABAS = ['Respostas', 'Lições', 'Jogos'];
-var VERSAO = 1;
+var ABAS = ['Respostas', 'Lições', 'Jogos', 'Técnico'];
+var VERSAO = 2;
 
 /* Abrir o link do app: botão para ligar o celular ao progresso. */
 function doGet() {
@@ -107,6 +107,16 @@ function guardaEventos(ss, p, ctl) {
   return n;
 }
 
+/* ---------- aba Histórico: uma foto por dia, para comparar semana com semana ---------- */
+function historico(ss, g, respostas) {
+  var cab = ['Dia', 'Ilha aberta', 'Lições feitas', 'Estrelas', 'Palavras vistas', 'Lidas direto', 'Palavras firmes', 'Sílabas acertadas', 'Sílabas erradas', 'Respostas no dia', 'Moedas juntadas', 'Figurinhas'];
+  var s = aba(ss, 'Histórico', cab), hoje = agora(ss).slice(0, 10), ler = g.estado['laraLer.v1'] || {}, it = ler.itens || {}, si = ler.sil || {}, li = ler.lic || {}, k = Object.keys;
+  var conta = function (o, f) { return k(o).filter(function (x) { return f(o[x]); }).length; }, total = function (o, c) { return k(o).reduce(function (a, x) { return a + (Number(c ? o[x][c] : o[x]) || 0); }, 0); };
+  var linha = [hoje, ler.aberta == null ? '' : ler.aberta, conta(li, Boolean), total(li), k(it).length, conta(it, function (q) { return q.d; }), conta(it, function (q) { return q.cx >= 3; }), total(si, 'ok'), total(si, 'er'), respostas.length && respostas[0].dia === hoje ? respostas.length : 0, (g.estado['lara.cofrinho.v1'] || {}).total || 0, conta((g.estado['lara.parque.v1'] || {}).figs || {}, Boolean)];
+  var n = s.getLastRow(), v = n > 1 ? s.getRange(n, 1).getValues()[0][0] : '', ult = v instanceof Date ? Utilities.formatDate(v, ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd') : String(v);
+  s.getRange(ult === hoje ? n : n + 1, 1, 1, cab.length).setValues([linha]);
+}
+
 /* ---------- aba Resumo ---------- */
 function agora(ss) { return Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone() || 'America/Sao_Paulo', 'yyyy-MM-dd HH:mm'); }
 function tabela(ss, nome) {
@@ -144,8 +154,15 @@ function resumo(ss, g) {
   agrupa(R, 'Ilha').forEach(function (q) { m.push([q.k, q.l.length, pct(q.l, function (o) { return !Number(o.Erros); }), pct(q.l.filter(leu), direto), pct(q.l, function (o) { return Number(o.Ajudas) > 0; }), meio(q.l, 'Segundos')]); });
   t('Por atividade', ['Atividade', 'Respostas', 'De primeira', 'Pediu ajuda', 'Segundos (meio)', 'Saiu no meio']);
   agrupa(R, 'Atividade').forEach(function (q) { m.push([q.k, q.l.length, pct(q.l, function (o) { return !Number(o.Erros); }), pct(q.l, function (o) { return Number(o.Ajudas) > 0; }), meio(q.l, 'Segundos'), L.filter(function (o) { return o['O que houve'] === 'saiu' && o['Parou em'] === q.k; }).length]); });
+  t('Por versão do jogo', ['Versão', 'Desde', 'Respostas', 'De primeira', 'Leituras diretas', 'Segundos (meio)']);
+  agrupa(R, 'Versão').forEach(function (q) { m.push([q.k, q.l[0].dia, q.l.length, pct(q.l, function (o) { return !Number(o.Erros); }), pct(q.l.filter(leu), direto), meio(q.l, 'Segundos')]); });
+  t('Onde ela desiste', ['Jogo', 'Onde', 'Vezes', 'Segundos (meio)', 'Etapa ou % do percurso', 'Última vez']);
+  agrupa(J.filter(function (o) { return o['O que houve'] === 'saiu no meio'; }), function (o) { return o.Jogo + '|' + o.Onde; }).sort(function (x, y) { return y.l.length - x.l.length; }).slice(0, 12).forEach(function (q) { var u = q.l[q.l.length - 1]; m.push([u.Jogo, u.Onde, q.l.length, meio(q.l, 'Segundos'), u.Etapa || u['Percurso %'] || '', u.dia]); });
+  t('Fluidez por celular', ['Jogo', 'Celular', 'Quadros por segundo', 'Engasgos por minuto', 'Minutos', 'Última vez']);
+  agrupa(J.filter(function (o) { return o['O que houve'] === 'tempo' && Number(o['Quadros por segundo']) > 0; }), function (o) { return o.Jogo + '|' + o.Aparelho; }).forEach(function (q) { var u = q.l[q.l.length - 1], s = soma(q.l, 'Segundos'); m.push([u.Jogo, u.Aparelho, meio(q.l, 'Quadros por segundo'), Math.round(600 * soma(q.l, 'Engasgos') / Math.max(1, s)) / 10, Math.round(s / 60), u.dia]); });
   t('Jogos', ['Jogo', 'Minutos', 'Partidas terminadas', 'Lugar (meio)', 'Moedas (meio)', 'Última vez']);
   agrupa(J, 'Jogo').forEach(function (q) { var f = q.l.filter(function (o) { return o['O que houve'] === 'terminou'; }), lug = f.filter(function (o) { return Number(o.Lugar) > 0; }); m.push([q.k, Math.round(soma(q.l.filter(function (o) { return o['O que houve'] === 'tempo'; }), 'Segundos') / 60), f.length, meio(lug, 'Lugar'), meio(f, 'Moedas'), q.l[q.l.length - 1].dia]); });
+  try { historico(ss, g, dias.length ? dias[dias.length - 1].l : []); } catch (erro) { m.push([]); m.push(['Aviso', 'Histórico não atualizou: ' + erro]); }
   var s = aba(ss, 'Resumo'), larg = 6; m = m.map(function (l) { l = l.slice(0, larg).map(limpa); while (l.length < larg) l.push(''); return l; });
   s.getRange(1, 1, Math.max(1, s.getLastRow()), larg).clear();
   s.getRange(1, 1, m.length, larg).setValues(m);

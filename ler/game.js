@@ -26,7 +26,7 @@
   /* ---------------- estatísticas: cada resposta vira uma linha na planilha da família ---------------- */
   let trocou = []; const FAZ = { ouve: "ouvir sílaba", monta: "montar", le: "ler", acha: "ouvir palavra", troca: "mágica", frase: "frase" }, ilha = (w) => w + ". " + SEM[w].nome;
   const oque = (q) => (q.k === "ouve" ? q.s : q.k === "troca" ? q.q[0] + " → " + q.q[1] : q.k === "frase" ? q.f[0] : q.p).toUpperCase();
-  function anotaR(a, seg) { Nuvem.anota("Respostas", { Ilha: ilha(a.w), "Lição": LIC[a.l], Atividade: FAZ[ps.k], Item: oque(ps), Resultado: erros ? "com erro" : ajuda ? "com ajuda" : "direto", Erros: erros, "Trocou por": trocou.join(", ").toUpperCase(), Ajudas: ajuda, Segundos: Math.round(seg * 10) / 10, Repetida: ps.rep ? "sim" : "" }); }
+  function anotaR(a, seg) { Nuvem.anota("Respostas", { Ilha: ilha(a.w), "Lição": LIC[a.l], Atividade: FAZ[ps.k], Item: oque(ps), Resultado: erros ? "com erro" : ajuda ? "com ajuda" : "direto", Erros: erros, "Trocou por": trocou.join(", ").toUpperCase(), "Opções": (ps.k === "frase" ? "" : (ps.o || []).join(", ").toUpperCase()), Ajudas: ajuda, Segundos: Math.round(seg * 10) / 10, Repetida: ps.rep ? "sim" : "" }); }
   function anotaL(a, q, mais) { Nuvem.anota("Lições", { Ilha: ilha(a.w), "Lição": LIC[a.l], "O que houve": q, Erros: a.er, "Leu direto": a.dir, Perguntas: a.passos.length, Segundos: Math.round(a.seg || 0), ...mais }); }
 
   /* ---------------- montar as lições ---------------- */

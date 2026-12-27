@@ -11,7 +11,7 @@
    ==================================================================== */
 window.Nuvem = (() => {
   "use strict";
-  const K = "lara.nuvem.v1", F = "lara.nuvem.fila", MAXF = 3000;
+  const K = "lara.nuvem.v1", F = "lara.nuvem.fila", MAXF = 3000, VERSAO = "v12";   // suba a versão a cada melhoria: é ela que separa o antes do depois nas estatísticas
   const le = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }, igual = (a, b) => ordenado(a) === ordenado(b), copia = (o) => (o === undefined ? undefined : JSON.parse(JSON.stringify(o)));
   function ordenado(o) { return o && typeof o === "object" && !Array.isArray(o) ? "{" + Object.keys(o).sort().map((k) => k + ":" + ordenado(o[k])).join() + "}" : JSON.stringify(o) + ""; }
   /* regras: soma, maior, menor (0 = ainda não tem), bits, tempo (data maior), meu (não sai deste celular), ult (quem mexeu por último) */
@@ -45,7 +45,7 @@ window.Nuvem = (() => {
 
   /* ---------------- estatísticas: fila neste celular até conseguir mandar ---------------- */
   const z = (n) => String(n).padStart(2, "0"), hora = () => { const d = new Date(); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + ":" + z(d.getMinutes()) + ":" + z(d.getSeconds()); };
-  function anota(aba, linha) { try { m = le(K) || m; m.seq = (m.seq | 0) + 1; const f = le(F) || []; f.push({ n: m.seq, aba, linha: { Quando: hora(), ...linha } }); if (f.length > MAXF) f.splice(0, f.length - MAXF); localStorage.setItem(F, JSON.stringify(f)); grava(); } catch (e) { /* sem espaço: o jogo continua */ } }
+  function anota(aba, linha) { try { m = le(K) || m; m.seq = (m.seq | 0) + 1; const f = le(F) || []; f.push({ n: m.seq, aba, linha: { Quando: hora(), ...linha, "Versão": VERSAO } }); if (f.length > MAXF) f.splice(0, f.length - MAXF); localStorage.setItem(F, JSON.stringify(f)); grava(); } catch (e) { /* sem espaço: o jogo continua */ } }
 
   /* ---------------- sincronizar ---------------- */
   let indo = null, aoMudar = null, pode = () => true;
@@ -69,8 +69,14 @@ window.Nuvem = (() => {
 
   /* tempo de cada jogo, inclusive quando ela sai no meio */
   const pg = /\/(corrida|hopper|voo|ler)\//.exec(location.pathname), JOGO = pg ? { corrida: "Corrida", hopper: "Dinossauro", voo: "Asa-delta", ler: "Escolinha" }[pg[1]] : "Menu"; let vis = document.hidden ? 0 : Date.now(), seg = 0;
-  function fecha() { if (vis) seg += (Date.now() - vis) / 1000; vis = 0; if (pg && seg >= 5) anota("Jogos", { Jogo: JOGO, "O que houve": "tempo", Segundos: Math.round(seg) }); seg = 0; }
+  // fluidez: quadros por segundo e engasgos (quadro com mais de um décimo de segundo)
+  let qn = 0, qt = 0, eng = 0, qu = 0; requestAnimationFrame(function conta(t) { const d = t - qu; qu = t; if (d > 0 && d < 1000 && !document.hidden) { qn++; qt += d; if (d > 100) eng++; } requestAnimationFrame(conta); });
+  function fecha() { if (vis) seg += (Date.now() - vis) / 1000; vis = 0; if (pg && seg >= 5) anota("Jogos", { Jogo: JOGO, "O que houve": "tempo", Segundos: Math.round(seg), "Quadros por segundo": qt > 1000 ? Math.round((qn / qt) * 1000) : "", Engasgos: eng, Tela: innerWidth + "x" + innerHeight }); seg = qn = qt = eng = 0; }
+  // desistência: cada jogo conta em que ponto ela estava
+  let onde = null, disse = false; function saiu() { let o = null; try { o = onde && onde(); } catch (e) { /* o jogo ainda não começou */ } if (o && !disse) { disse = true; setTimeout(() => { disse = false; }, 800); anota("Jogos", { Jogo: JOGO, "O que houve": "saiu no meio", ...o }); } } addEventListener("pagehide", saiu);
+  // erro de programa: anota uma vez cada, no máximo cinco por visita
+  const vistos = new Set(); function erro(t, l) { t = String(t || "").slice(0, 160); if (!t || vistos.has(t) || vistos.size >= 5) return; vistos.add(t); anota("Técnico", { Jogo: JOGO, Erro: t, Lugar: String(l || "").slice(-60), Navegador: navigator.userAgent.slice(0, 120) }); } addEventListener("error", (e) => erro(e.message, (e.filename || "").split("/").slice(-2).join("/") + ":" + e.lineno)); addEventListener("unhandledrejection", (e) => erro(e.reason && e.reason.message || e.reason, "promessa"));
   document.addEventListener("visibilitychange", () => { if (document.hidden) { fecha(); if (m.onde && navigator.onLine !== false) sincroniza(true); } else vis = Date.now(); }); addEventListener("pagehide", fecha);
   addEventListener("online", () => { if (pode()) sincroniza(); });
-  return { anota, partida: (o) => anota("Jogos", { Jogo: JOGO, "O que houve": "terminou", ...o }), sincroniza, liga, desliga, acha, junta, R, link: () => new URL(pg ? "../" : "./", location.href).href.split("#")[0] + "#ligar=" + m.onde, get ligado() { return !!m.onde; }, get info() { m = le(K) || m; return { nome: m.nome, quando: m.quando, erro: m.erro, fila: (le(F) || []).length }; }, configura(o) { if (o.aoMudar) aoMudar = o.aoMudar; if (o.pode) pode = o.pode; } };
+  return { anota, partida: (o) => anota("Jogos", { Jogo: JOGO, "O que houve": "terminou", ...o }), sincroniza, liga, desliga, acha, junta, R, link: () => new URL(pg ? "../" : "./", location.href).href.split("#")[0] + "#ligar=" + m.onde, get ligado() { return !!m.onde; }, get info() { m = le(K) || m; return { nome: m.nome, quando: m.quando, erro: m.erro, fila: (le(F) || []).length }; }, configura(o) { if (o.aoMudar) aoMudar = o.aoMudar; if (o.pode) pode = o.pode; if (o.onde) onde = o.onde; }, saiu, VERSAO };
 })();

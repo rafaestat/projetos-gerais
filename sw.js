@@ -1,6 +1,6 @@
 /* Service Worker — "rede primeiro": sempre busca a versao mais nova quando
    tem internet, e usa a copia guardada so quando estiver offline. */
-const CACHE = "joguinhos-lara-v20-nuvem";
+const CACHE = "joguinhos-lara-v21-estatisticas";
 const ASSETS = [
   "./",
   "./index.html",
