@@ -1,12 +1,18 @@
 /* Service Worker — "rede primeiro": sempre busca a versao mais nova quando
    tem internet, e usa a copia guardada so quando estiver offline. */
-const CACHE = "joguinhos-lara-v18-menu-asa-delta";
+const CACHE = "joguinhos-lara-v19-escolinha";
 const ASSETS = [
   "./",
   "./index.html",
   "./menu.js",
   "./cofre.js",
   "./som.js",
+  "./copia.js",
+  "./ler/",
+  "./ler/index.html",
+  "./ler/licoes.js",
+  "./ler/voz.js",
+  "./ler/game.js",
   "./corrida/",
   "./corrida/index.html",
   "./corrida/style.css",

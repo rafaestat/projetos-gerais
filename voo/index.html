@@ -44,6 +44,7 @@
 
     #pausaBt { position: absolute; z-index: 5; right: max(12px, env(safe-area-inset-right)); top: max(12px, calc(env(safe-area-inset-top) + 12px)); width: 48px; height: 48px; border-radius: 50%; background: rgba(43, 29, 74, 0.62); color: #fff; font-size: 17px; }
     #turbo { position: absolute; z-index: 5; left: max(16px, env(safe-area-inset-left)); bottom: max(20px, env(safe-area-inset-bottom)); width: 104px; height: 104px; border-radius: 50%; padding: 0; background: none; touch-action: none; }
+    #ouve { position: absolute; z-index: 5; left: max(18px, env(safe-area-inset-left)); bottom: max(24px, env(safe-area-inset-bottom)); width: 92px; height: 92px; border-radius: 50%; background: #4db5ff; border: 5px solid #fff; font-size: 40px; box-shadow: 0 6px 0 rgba(43, 29, 74, 0.4); }
     #turboAro { --p: 0deg; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#7fe7ff var(--p), rgba(43, 29, 74, 0.6) 0); box-shadow: 0 6px 0 rgba(43, 29, 74, 0.45); }
     #turboMeio { position: absolute; inset: 11px; border-radius: 50%; background: #4a4470; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 34px; line-height: 1; color: #fff; }
     #turboMeio small { font-size: 14px; letter-spacing: 1px; margin-top: 3px; }
@@ -72,6 +73,7 @@
   <canvas id="mundo"></canvas>
   <canvas id="hud" aria-label="Asa-delta: arraste o dedo para voar"></canvas>
   <div id="safe" aria-hidden="true"></div>
+  <button id="ouve" class="hidden" aria-label="Ouvir a palavra de novo">🔊</button>
   <button id="pausaBt" class="hidden" aria-label="Pausar">❚❚</button>
   <button id="turbo" class="hidden" aria-label="Turbo"><span id="turboAro"></span><span id="turboMeio">🚀<small>TURBO</small></span></button>
 
@@ -110,6 +112,8 @@
 
   <script src="../cofre.js"></script>
   <script src="../som.js"></script>
+  <script src="../ler/licoes.js"></script>
+  <script src="../ler/voz.js"></script>
   <script src="gl.js"></script>
   <script src="mundo.js"></script>
   <script src="game.js"></script>

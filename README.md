@@ -4,6 +4,7 @@ Link único: https://rafaestat.github.io/projetos-gerais/ — o menu abre todos 
 
 | No menu | O que é | Pasta |
 |---|---|---|
+| 📖 Escolinha dos Dinos | sílabas, palavras e frases | [`ler/`](ler/) |
 | 🪂 Asa-Delta | corrida só no ar, em 3D, em 5 lugares | [`voo/`](voo/) |
 | 🏎️ Corrida | kart: copa, corrida livre e espaço | [`corrida/`](corrida/) |
 | 🦖 Dinossauro | Lara Hopper, caçada no labirinto | [`hopper/`](hopper/) |
@@ -11,9 +12,20 @@ Link único: https://rafaestat.github.io/projetos-gerais/ — o menu abre todos 
 | 🪐 Kart Espacial | a copa dos planetas, direto | `corrida/#espaco` |
 | ❓ Surpresa | sorteia um joguinho | |
 
-O menu (`index.html` e `menu.js`) também tem o **presente do dia**, o **álbum de 24 figurinhas** (ganhas jogando
+O menu (`index.html` e `menu.js`) também tem o **presente do dia**, o **álbum de 28 figurinhas** (ganhas jogando
 qualquer jogo), a lojinha, balões para estourar, um dinossaurinho escondido e enfeites em datas especiais.
 Compartilhados: `cofre.js` (moedas, lojinha, desenhos) e `som.js` (som do menu e da asa-delta; o mudo vale para todos).
+
+## 📖 Escolinha dos Dinos (`ler/`)
+
+- Segue o plano de alfabetização da família: 8 ilhas (semanas 0 a 7), com as mesmas palavras e frases. Lista em `ler/licoes.js`.
+- Cada ilha tem 6 ovos: Sílabas, Montar, Ler, Mágica (troca uma letra), Frases e Desafio (as 10 palavras do plano). Com
+  **7 de 10 lidas direto**, abre a ilha seguinte. O 🪂 é o **voo das palavras** (`voo/#ler-N`).
+- Errar nunca custa nada: o dino mostra qual era, dá uma dica e a pergunta volta no fim da lição.
+- **Progresso:** salvo no aparelho a cada resposta (`localStorage`, chave `laraLer.v1`); volta na mesma pergunta.
+  `copia.js` pede ao navegador para não apagar e gera um arquivo com o progresso de todos os joguinhos.
+- **Para os pais** (`ler/#pais`): palavras lidas direto por semana, o que vale treinar, liberar ilhas, letra bastão ou
+  minúscula, cópia do progresso e gravação da voz da família (fica só no aparelho, em IndexedDB).
 
 ## 🪂 Asa-Delta (`voo/`)
 

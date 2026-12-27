@@ -89,7 +89,7 @@
   }
 
   function novoVoo(ci, ni) {
-    guardaMoedas(); c = CURSOS[ci]; nv = NIVEIS[ni]; save.curso = ci; save.nivel = ni; pintaChapeu(); limpaChao();
+    ler = null;     guardaMoedas(); c = CURSOS[ci]; nv = NIVEIS[ni]; save.curso = ci; save.nivel = ni; pintaChapeu(); limpaChao();
     Object.assign(p, { s: 0, x: 0, y: 0, tx: 0, ty: 0.4, vx: 0, vy: 0, v: nv.v * 0.5, roll: 0, pit: 0, boost: 0, turbo: 0, en: 0, cheioT: 0, inv: 0, giro: 0, lento: 0, bolha: 0, ima: 0, estrela: 0, n: 0, ph: 0, lugar: 0, zs: 0 });
     const ordem = shuffle([1, 2, 3, 4, 5, 6, 7]); rivais = ni ? ordem.map((i, k) => ({ g: GALERA[i], s: 7 + k * 4.2, x: [-3.6, 3.6, 0, -4.6, 4.6, -1.8, 2][k], y: [1, 1.8, 2.8, -1, 0.4, -1.6, 0][k], tx: 0, ty: 0, tt: 0, v: nv.v * 0.5, sk: nv.sk + (k - 3) * 0.011, ph: rand(0, 6), roll: 0, bate: 0, lugar: 0 })) : [];
     for (const r of rivais) { r.tx = r.x; r.ty = r.y; } parts = []; txts = []; tempo = 0; tremor = clarao = 0; avisou = {}; lugar = ni ? 8 : 1; aroN = 0; mis = { moedas: 0, portal: 0, esc: 0 }; final = null; monta(); chao(-240, 330, 99);
@@ -112,6 +112,34 @@
     if (p.inv > 0 || p.estrela > 0) { if (p.estrela > 0) { estoura(mundoX(p.s, p.x), mundoY(p.s, p.y), -p.s - 1, 14, 1, AR, 9, 0.5, { luz: true, junto: true }); sfx.pop(); ganha(2, false); } return false; }
     if (p.bolha) { p.bolha = 0; p.inv = 1.2; sfx.pop(); estoura(mundoX(p.s, p.x), mundoY(p.s, p.y) + 0.6, -p.s, 16, 9, ["#ffffff"], 7, 0.6, { junto: true }); texto("A BOLHA SALVOU!", { tam: 30, col: "#bdf0ff" }); return false; }
     p.inv = 1.8; p.giro = 0.9; p.lento = 0.8; tremor = 1; sfx.hit(); vibra(120); mis.batidas = (mis.batidas || 0) + 1; texto(nome || pick(["OPA!", "UI!", "EITA!"]), { tam: 44, vida: 0.9, col: "#ff9bc6" }); const n = Math.min(5, p.n); p.n -= n; banco = Math.max(0, banco - n); for (let i = 0; i < n; i++) moeda(p.s + 16 + i * 3, p.x + rand(-2, 2), p.y + rand(-1.5, 1.5)); ordena(); return true;
+  }
+
+  /* ---------------- voo das palavras (vem da Escolinha dos Dinos) ----------------
+     Sem rivais e sem trombada: a cada sílaba aparecem três aros e ela passa
+     pelo certo. Errou ou passou reto, os mesmos aros voltam lá na frente. */
+  let ler = null; const Voz = window.Voz, Lic = window.Licoes, LERK = "laraLer.v1", dizL = (s) => (Som.ler(LERK).letra === "minusc" ? s : s.toUpperCase());
+  function comecaLer(w) {
+    const st = Som.ler(LERK), v = Lic.SEM[w], itens = st.itens || {}, base = (v.revisa ? Lic.SEM.slice(0, Math.max(1, (st.aberta | 0) + 1)).flatMap((s) => s.pal) : v.pal).filter((q) => q.s.length > 1), pal = Lic.mistura(base).sort((a, b) => ((itens[a.p] || {}).cx || 0) - ((itens[b.p] || {}).cx || 0)).slice(0, 7);
+    ler = null; Som.init(); novoVoo(v.curso, 0); nv = { ...NIVEIS[0], v: 17 }; p.v = 10; objs = []; moedas = []; ler = { w, pal, i: 0, k: 0, casa: 0, err: 0, dir: 0, limpa: true, prox: 0 }; cena.i = 9; guia.a = guia.b = -1;
+    estado = "conta"; contaT = 0; camK = 0; Som.musica(null); telas(null); texto("VOO DAS PALAVRAS", { tam: 38, vida: 2.2, col: "#ffffff", y: 0.2 }); acorda(); dizPalavra();
+  }
+  const dizPalavra = () => { const q = ler && ler.pal[ler.i]; if (q) Voz.fala({ p: q.p }, { ms: 200 }, ler.k ? { s: q.s[ler.k] } : { ms: 1 }); };
+  function poeGrupo(longe) {
+    const q = ler.pal[ler.i]; if (!q) { objs.push({ k: "fim", s: p.s + 60 }); ler.fim = p.s + 60; return; } const certa = q.s[ler.k], ops = Lic.mistura([certa, ...Lic.erradas(certa, ler.w, 2, q.s)]), s = p.s + longe; ler.casa = (ler.casa + 3) % 6;
+    const g3 = { s, certa, ops, casas: [0, 1, 2].map((i) => [32, 34, 36, 38, 48, 50][ler.casa + i]) }; ops.forEach((t, i) => { pt(g3.casas[i], (c2, R) => { const l = dizL(t); let f = R * 1.25; c2.font = "800 " + f + "px 'Trebuchet MS',Roboto,system-ui,sans-serif"; const m = c2.measureText(l).width; if (m > R * 1.72) f *= (R * 1.72) / m; c2.font = "800 " + f + "px 'Trebuchet MS',Roboto,system-ui,sans-serif"; c2.textAlign = "center"; c2.textBaseline = "middle"; c2.lineJoin = "round"; c2.lineWidth = f * 0.24; c2.strokeStyle = "#2b1d4a"; c2.strokeText(l, 0, f * 0.05); c2.fillStyle = "#ffffff"; c2.fillText(l, 0, f * 0.05); }, 2); objs.push({ k: "silaba", s, x: (i - 1) * 4.1, y: i === 1 ? 3.7 : -0.1, r: 2.05, casa: g3.casas[i], t, certa: t === certa, cor: AR[(i * 2 + ler.i) % 6] }); }); ler.g = g3; ler.passou = 0; if (ler.k === 0) for (let i = 0; i < 5; i++) moeda(s - 30 + i * 3.4, S(i * 0.8 + ler.i) * 2.6, 0.6); ordena();
+  }
+  function cuidaLer() {
+    if (!ler) return; if (!ler.g) { if (tempo > 0.6) { poeGrupo(58); dizPalavra(); } return; } if (ler.fim || p.s < ler.g.s + 0.6 || ler.passou) return; ler.passou = 1; const q = ler.pal[ler.i], a = objs.find((o) => o.k === "silaba" && o.s === ler.g.s && Math.hypot(o.x - p.x, o.y - (p.y + 0.55)) < o.r + 0.35);
+    if (a && a.certa) { sfx.aro(ler.k); a.pego = T; ganha(2, false); estoura(mundoX(a.s, a.x), mundoY(a.s, a.y), -a.s, 16, 4, AR, 8, 0.8, { luz: true, junto: true }); ler.k++; if (ler.k >= q.s.length) { if (ler.limpa) ler.dir++; ler.i++; ler.k = 0; ler.limpa = true; ler.festa = { q, t: T }; sfx.big(); ganha(5, false); p.boost = 1.2; const prox = ler.pal[ler.i]; Voz.fala({ p: q.p }, "Muito bem!", { ms: 350 }, prox ? { p: prox.p } : { ms: 1 }); poeGrupo(82); } else { Voz.fala({ s: a.t }, { ms: 150 }, { s: q.s[ler.k] }); poeGrupo(46); } return; }
+    if (a) { ler.limpa = false; ler.err++; sfx.boing(); texto("QUASE!", { tam: 40, vida: 0.9, col: "#ffffff" }); Voz.fala("Esse é o", { s: a.t }, "Procure o", { s: q.s[ler.k] }); } else Voz.fala({ s: q.s[ler.k] }); poeGrupo(50);
+  }
+  function fimLer() {
+    const q = ler, st = Som.ler(LERK); st.voo = st.voo && typeof st.voo === "object" ? st.voo : {}; st.voo[q.w] = Math.max(st.voo[q.w] | 0, 1 + q.dir); try { localStorage.setItem(LERK, JSON.stringify(st)); } catch (e) { /* ok */ } banco += 30; guardaMoedas(); Som.musica("festa"); estado = "res"; $("resMed").textContent = "🪂"; $("resTit").textContent = "Você voou lendo!"; $("resMoe").textContent = p.n + " + 30"; $("resMis").innerHTML = q.pal.map((w) => '<div class="mis ok"><em>' + dizL(w.s.join("-")) + "</em><b>★</b></div>").join(""); $("resOuro").classList.add("hidden"); $("resProx").textContent = "📖 ESCOLINHA ▶"; $("resMenu").classList.add("hidden"); telas("res"); Cofre.syncButtons();
+  }
+  function hudLer() {   // figura e casinhas da palavra
+    const f = ler.festa && T - ler.festa.t < 1.9 ? ler.festa : null, q = f ? f.q : ler.pal[ler.i]; if (!q) return; const deit = W > H, X0 = deit ? W * 0.82 : W / 2, y = (deit ? 96 : 118) + safeT, n = q.s.length, w = Math.min(86, (deit ? W * 0.32 : W - 40) / Math.max(3, n)), x0 = X0 - (n * w) / 2, h = 50; g.fillStyle = "rgba(43,29,74,0.62)"; g.beginPath(); g.moveTo(x0 - 14, y - 16); g.lineTo(x0 + n * w + 14, y - 16); g.lineTo(x0 + n * w + 14, y + h + 12); g.lineTo(x0 - 14, y + h + 12); g.closePath(); g.lineJoin = "round"; g.lineWidth = 16; g.strokeStyle = "rgba(43,29,74,0.62)"; g.fill();
+    for (let i = 0; i < n; i++) { const on = f || i < ler.k, vez = !f && i === ler.k; g.fillStyle = on ? "#a9ec7c" : vez ? "rgba(255,225,77,0.35)" : "rgba(255,255,255,0.18)"; g.fillRect(x0 + i * w + 3, y, w - 6, h); if (vez) { g.lineWidth = 4; g.strokeStyle = "#ffe14d"; g.strokeRect(x0 + i * w + 5, y + 2, w - 10, h - 4); } if (on) { const l = dizL(q.s[i]); let t = 32; g.font = "800 " + t + "px 'Trebuchet MS',Roboto,sans-serif"; const m = g.measureText(l).width; if (m > w - 14) t *= (w - 14) / m; g.font = "800 " + t + "px 'Trebuchet MS',Roboto,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = OUT; g.fillText(l, x0 + i * w + w / 2, y + h / 2 + 1); } }
+    const d = Math.min(74, H * (deit ? 0.17 : 0.1)); if (q.f[0] !== "@") { g.font = d * (f ? 1.25 : 1) + "px " + FONT; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText(q.f, X0, y + h + 24 + d / 2); }
   }
 
   /* ---------------- convidados e cenas ---------------- */
@@ -179,6 +207,7 @@
       else { aroG = -1; aroN = 0; } return true;
     }
     if (o.k === "caixa") { if (d < o.r + 0.75) { estoura(mundoX(o.s, o.x), mundoY(o.s, o.y), -o.s, 18, 7, AR, 8, 0.35, { junto: true, g: 9 }); if (o.presente) { ganha(5, false); sfx.gift(); texto("+5", { tam: 40, vida: 0.7 }); } else { poder(); for (const q of objs) if (q.k === "caixa" && q.s === o.s) q.fora = true; } return true; } return false; }
+    if (o.k === "silaba") return true;
     if (o.k === "fofa") { if (d < o.r + 0.5) { sfx.fofo(); estoura(mundoX(o.s, o.x), mundoY(o.s, o.y), -o.s, 16, 3, ["#ffffff"], 6, 2, { junto: true, a: 0.8 }); ganha(3); texto("FOFINHO! +3", { tam: 30, vida: 0.9, col: "#ffffff" }); o.fora = true; } return true; }
     if (o.k === "portal") { if (d < o.r + 0.6) entraPortal(); return true; } if (o.k === "superpoder") { poder("estrela"); return true; } if (o.k === "lara") { p.ima = Math.max(p.ima, 3); texto("É O SEU NOME!", { tam: 38, vida: 2, col: "#ff9bc6" }); Som.fala("Lara!"); return true; } if (o.k === "fim") { chegou(); return true; }
     if (o.hit) { const bate = o.k === "pescoco" ? Math.abs(o.x - p.x) < 1.9 && p.y < o.y + 1.2 : d < o.r + 0.62; if (bate) { if (tromba(o)) { if (o.k === "trovoada") { sfx.trovao(); clarao = 0.6; } p.tx = clamp(p.tx + Math.sign(p.x - o.x || 1) * 1.5, -LX, LX); } else o.fora = true; } else if (d < o.r + 1.7 && !avisou.raspou) { avisou.raspou = 1; texto("PASSOU PERTINHO!", { tam: 28, vida: 1, col: "#ffffff" }); setTimeout(() => { avisou.raspou = 0; }, 4000); } return true; }
@@ -202,7 +231,7 @@
     for (const r of rivais) if (!r.lugar && r.s >= c.L) r.lugar = 1 + rivais.filter((q) => q.lugar).length + (p.lugar ? 1 : 0);
   }
   function chegou() {
-    if (p.lugar) return; p.bolha = 0; p.lugar = nv.sk ? 1 + rivais.filter((r) => r.lugar || r.s > p.s).length : 1; estado = "fim"; fimT = 0; Som.musica(null); Som.vento(0.2); sfx.win(); vibra(200); clarao = 0.5; save.voos++;
+    if (p.lugar) return; if (ler) { p.lugar = 1; estado = "fim"; fimT = 0; Som.musica(null); Som.vento(0.2); sfx.win(); clarao = 0.5; texto("VOCÊ VOOU LENDO!", { tam: 44, vida: 3, col: "#ffd23f", y: 0.22 }); setTimeout(() => Voz.fala("Parabéns! Você voou lendo!"), 500); return; } p.bolha = 0; p.lugar = nv.sk ? 1 + rivais.filter((r) => r.lugar || r.s > p.s).length : 1; estado = "fim"; fimT = 0; Som.musica(null); Som.vento(0.2); sfx.win(); vibra(200); clarao = 0.5; save.voos++;
     const i = CURSOS.indexOf(c), e0 = save.estrelas[c.id] | 0; let e = 0; if (p.lugar <= 3) e |= 1; if (mis.moedas >= 150) e |= 2; if (mis.portal) e |= 4; save.estrelas[c.id] = e0 | e; if (nv.sk && (!save.melhor[c.id] || p.lugar < save.melhor[c.id])) save.melhor[c.id] = p.lugar; const rec = p.n > (save.recorde[c.id] | 0); if (rec) save.recorde[c.id] = p.n;
     const premio = [0, 60, 40, 25][p.lugar] || 15; banco += premio; let asaOuro = false; if (CURSOS.every((q) => save.melhor[q.id] === 1) && Cofre.dar("ouro")) { asaOuro = true; save.ouro = 1; Cofre.usar("wing", "ouro"); } guardaMoedas(); persist(); final = { e, e0, premio, rec, asaOuro, i };
     texto(nv.sk ? (p.lugar === 1 ? "🏆 1º LUGAR! 🏆" : p.lugar + "º LUGAR!") : "QUE VOO LINDO!", { tam: 48, vida: 3, col: "#ffd23f", y: 0.22 }); Som.fala(p.lugar === 1 && nv.sk ? "Primeiro lugar! Parabéns, Lara!" : "Muito bem, Lara!");
@@ -214,7 +243,7 @@
     if (estado === "menu") { p.ph = T * 2; p.x = S(T * 0.7) * 0.25; p.y = S(T * 1.1) * 0.2; p.roll = -C(T * 0.7) * 0.1; p.pit = 0; p.s += dt * 9; if (p.s > c.L - 300) p.s = 0; chao(p.s - 330, p.s + 60, 1); return; }
     if (estado === "conta") { const a = Math.floor(contaT); contaT += dt; camK = ss(0.4, 2.6, contaT); p.ph += dt * 2; for (const r of rivais) { r.roll = S(T * 2 + r.ph) * 0.08; } if (Math.floor(contaT) !== a && contaT < 4) { sfx.conta(contaT >= 3); if (contaT >= 3) { estado = "voo"; texto("VOA!", { tam: 80, vida: 0.9, col: "#7dffb0" }); Som.musica(c.song); p.boost = 1; for (const r of rivais) r.v = nv.v * 0.7; } } controla(dt); return; }
     if (estado === "voo") {
-      tempo += dt; controla(dt); anda(dt); cuidaBonus(dt); cuidaGuia(dt); cuidaCena(dt); cuidaCoisas(dt); cuidaRivais(dt); if (p.s > c.L * 0.84 && !avisou.reta && !bonus) { avisou.reta = 1; texto("ESTÁ CHEGANDO!", { tam: 40, col: "#ffffff" }); Som.tempo(1.18); }
+      tempo += dt; controla(dt); anda(dt); cuidaBonus(dt); cuidaGuia(dt); cuidaCena(dt); cuidaCoisas(dt); cuidaLer(); cuidaRivais(dt); if (!ler && p.s > c.L * 0.84 && !avisou.reta && !bonus) { avisou.reta = 1; texto("ESTÁ CHEGANDO!", { tam: 40, col: "#ffffff" }); Som.tempo(1.18); }
     } else if (estado === "fim") {
       const antes = fimT; fimT += dt; p.tx = p.ty = 0; controla(dt); p.v += (nv.v * 0.55 - p.v) * seg(1.2, dt); p.s += p.v * dt; p.ph += dt * 2; cuidaRivais(dt); if (Math.floor(antes / 0.4) !== Math.floor(fimT / 0.4) && fimT < 5) { fogos(mundoX(p.s, rand(-16, 16)), mundoY(p.s, rand(2, 13)), -(p.s - rand(8, 30)), 26); if (Math.random() < 0.6) sfx.fogos(); } if (Math.random() < dt * 40) faz(7, mundoX(p.s, rand(-6, 6)), mundoY(p.s, 7), -p.s + rand(-5, 5), { vy: -3, vz: -p.v, vx: rand(-1, 1), vida: 2.4, tam: 0.35, col: pick(AR), giro: rand(0, 6), vg: rand(-8, 8) }); if (fimT > 4.6) resultado();
     } else if (estado === "res") { fimT += dt; p.s += p.v * dt; p.ph += dt * 2; p.x = S(T) * 0.3; }
@@ -236,6 +265,7 @@
     const d = o.s - p.s; if (d > 330 || d < -12) return; const x = mundoX(o.s, o.x || 0), y = mundoY(o.s, o.y || 0), z = -o.s, yw = rumo(o.s), t = T + (o.ph || 0);
     switch (o.k) {
       case "aro": { const q = o.pego ? T - o.pego : 0; if (q > 0.35) return; G.malha(o.turbo ? M.aroTurbo : o.pego ? M.aroV : M.aro, trs(x, y, z, yw, 0, T * 0.8, 1 + q * 2), null, 1 - q * 2.8); break; }
+      case "silaba": { const q = o.pego ? T - o.pego : 0; if (q > 0.4) return; G.malha(M.aroV, trs(x, y, z, yw, 0, 0, 0.92 + q * 2), [...G.cor(o.cor), 1], 1 - q * 2.4); if (d > -1) G.spr(o.casa, x, y, z + 0.1, 3.5, 3.5, "#ffffff", Math.min(1, (330 - d) / 60), 0, 2); break; }
       case "portal": G.malha(M.portal, trs(x, y, z, yw, 0, T * 1.4, 1 + S(T * 4) * 0.04)); G.spr(0, x, y, z, 6.5, 6.5, AR[Math.floor(T * 6) % 6], -0.8); G.spr(4, x, y, z, 4 + S(T * 7), 4, "#ffffff", -0.9, T); if (d < 150 && Math.random() < 0.3) faz(1, x + rand(-2, 2), y + rand(-2, 2), z + 1, { vz: 9, vida: 0.9, tam: 0.6, col: pick(AR), luz: true }); break;
       case "caixa": G.malha(M.caixa, trs(x, y + S(t * 3) * 0.15, z, T * 1.6 + o.x)); G.spr(0, x, y, z + 0.8, 4, 4, "#ffe9a0", -0.35); break; case "fofa": G.malha(M.nuvem, trs(x, y, z, 0, 0, 0, 1.35 + S(t * 2) * 0.05)); break; case "fim": G.malha(M.trave, trs(mundoX(o.s, 0), mundoY(o.s, 0), z, yw)); break;
       case "gaivota": case "ptero": { const pte = o.k === "ptero", B = trs(x, y, z, yw + Math.PI, 0, 0, pte ? 1.15 : 1), a = S(T * (pte ? 7 : 11) + o.ph + (o.dx || 0)) * 0.55; G.malha(pte ? M.pteroC : M.aveC, B); for (const e of [1, -1]) G.malha(pte ? M.pteroA : M.aveA, mul(B, trs(0, 0, 0, 0, 0, e * a, e, 1, 1))); break; }
@@ -263,7 +293,7 @@
     const retrato = H > W; let e, a, fov = retrato ? 1.24 : 0.92, roll = 0; const px = mundoX(p.s, p.x), py = mundoY(p.s, p.y), pz = -p.s;
     if (estado === "menu") { const an = 0.35 + S(T * 0.35) * 0.55, R = retrato ? 7 : 5.6; e = [px + S(an) * R, py + 0.7 + S(T * 0.5) * 0.3, pz - C(an) * R]; const dir = [C(an), -S(an) * 0]; a = [px - (retrato ? 0 : 1.6) * C(an), py + (retrato ? -0.25 : 0.4), pz + 0 * dir[0]]; fov = retrato ? 0.95 : 0.8; }
     else {
-      const s = p.s, at = estado === "fim" || estado === "res" ? ss(0.3, 2.4, fimT) : 0, tr = [mundoX(s - 9.4, p.x * 0.72), mundoY(s - 9.4, p.y * 0.68) + 1.5, -(s - 9.4)], ta = [mundoX(s + 15, p.x * 0.88), mundoY(s + 15, p.y * 0.84) + 0.9, -(s + 15)]; e = tr; a = ta; roll = p.roll * 0.22;
+      const s = p.s, at = estado === "fim" || estado === "res" ? ss(0.3, 2.4, fimT) : 0, tr = [mundoX(s - 9.4, p.x * 0.72), mundoY(s - 9.4, p.y * (ler ? 0.4 : 0.68)) + (ler ? 5 : 1.5), -(s - 9.4)], ta = [mundoX(s + 15, p.x * 0.88), mundoY(s + 15, p.y * 0.84) + 0.9, -(s + 15)]; e = tr; a = ta; roll = p.roll * 0.22;
       if (estado === "conta" && camK < 1) { const an = lerp(2.7, 0, camK), R = lerp(5.2, 9.4, camK); e = [px + S(an) * R, lerp(py + 0.6, tr[1], camK), pz + C(an) * R]; a = [lerp(px, ta[0], camK * camK), lerp(py + 0.5, ta[1], camK), lerp(pz, ta[2], camK * camK * camK)]; }
       if (at) { const an = at * (2.5 + S(T * 0.4) * 0.35), R = lerp(9.4, retrato ? 7 : 6, at); e = [px + S(an) * R, lerp(tr[1], py + 0.9, at), pz + C(an) * R]; a = [lerp(ta[0], px, at), lerp(ta[1], py + (retrato ? -0.8 : 0.3), at), lerp(ta[2], pz, at)]; roll *= 1 - at; }
       const vv = clamp((p.v / nv.v - 1) / 0.7, 0, 1); fv = lerp(fv, vv, seg(4, dt)); fov += fv * 0.24; if (tremor > 0) { const k = tremor * tremor * 0.35; e = [e[0] + rand(-k, k), e[1] + rand(-k, k), e[2]]; }
@@ -289,6 +319,7 @@
   /* ---------------- painel (2D) ---------------- */
   function escreve(t, x, y, tam, cor, al) { g.font = "bold " + Math.round(tam) + "px " + FONT; g.textAlign = al || "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = tam * 0.2; g.strokeStyle = OUT; g.strokeText(t, x, y); g.fillStyle = cor; g.fillText(t, x, y); }
   function pilula(x, y, w, h, col) { g.fillStyle = col; g.beginPath(); g.moveTo(x + h / 2, y); g.arc(x + w - h / 2, y + h / 2, h / 2, -Math.PI / 2, Math.PI / 2); g.arc(x + h / 2, y + h / 2, h / 2, Math.PI / 2, -Math.PI / 2); g.fill(); }
+  const prog = () => (ler ? clamp((ler.i + ler.k / 4) / ler.pal.length, 0, 1) : clamp(p.s / c.L, 0, 1));
   let safeT = 0; const bt = $("turbo"), btA = $("turboAro"); let btK = "";
   function hud() {
     g.clearRect(0, 0, W, H); const top = 12 + safeT, joga = estado === "voo" || estado === "conta" || estado === "fim";
@@ -297,18 +328,19 @@
     if (joga) {
       if (nv.sk) { const l = p.lugar || lugar; escreve(l + "º", 16, top + 26, 50 * (1 + lugarPop * 0.35), l === 1 ? "#ffd23f" : l <= 3 ? "#ffffff" : "#c8d4ff", "left"); }
       const cx = W / 2, cw = 116; pilula(cx - cw / 2, top + 2, cw, 42, "rgba(43,29,74,0.62)"); Cofre.drawCoin(g, cx - cw / 2 + 23, top + 23, 17 * (1 + moedaPop * 0.25), T * 0.8); g.font = "bold 26px " + FONT; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#ffe14d"; g.fillText(p.n, cx + 18, top + 24);
-      const bx = 22, bw = W - 44, by = top + 64; pilula(bx, by, bw, 8, "rgba(43,29,74,0.55)"); pilula(bx, by, Math.max(8, bw * clamp(p.s / c.L, 0, 1)), 8, "#ffd23f"); g.textAlign = "center"; g.font = "18px " + FONT; g.fillStyle = "#fff"; g.fillText("🏁", bx + bw, by + 3); for (const r of rivais) { g.globalAlpha = 0.85; g.font = "15px " + FONT; g.fillText(r.g.e, bx + bw * clamp(r.s / c.L, 0, 1), by + 4); } g.globalAlpha = 1; g.save(); g.translate(bx + bw * clamp(p.s / c.L, 0, 1), by + 3); g.scale(11, 11); Cofre.laraHead(g); g.restore();
+      const bx = 22, bw = W - 44, by = top + 64; pilula(bx, by, bw, 8, "rgba(43,29,74,0.55)"); pilula(bx, by, Math.max(8, bw * prog()), 8, "#ffd23f"); g.textAlign = "center"; g.font = "18px " + FONT; g.fillStyle = "#fff"; g.fillText("🏁", bx + bw, by + 3); for (const r of rivais) { g.globalAlpha = 0.85; g.font = "15px " + FONT; g.fillText(r.g.e, bx + bw * clamp(r.s / c.L, 0, 1), by + 4); } g.globalAlpha = 1; g.save(); g.translate(bx + bw * prog(), by + 3); g.scale(11, 11); Cofre.laraHead(g); g.restore();
       const pw = [["🧲", p.ima / 9], ["🌟", p.estrela / 6], ["🫧", p.bolha ? 1 : 0]].filter((q) => q[1] > 0); pw.forEach(([e, k], i) => { const y = by + 22 + i * 34; pilula(14, y, 88, 28, "rgba(43,29,74,0.6)"); g.font = "18px " + FONT; g.textAlign = "left"; g.fillStyle = "#fff"; g.fillText(e, 20, y + 15); pilula(46, y + 10, 48, 8, "rgba(255,255,255,0.25)"); pilula(46, y + 10, Math.max(8, 48 * k), 8, "#7dffb0"); });
       if (estado === "conta") { const k = 3 - Math.floor(contaT), f = contaT % 1; if (contaT < 3) escreve(k, W / 2, H * 0.42, Math.min(W, H) * (0.42 - f * 0.12), ["#7dffb0", "#ffe14d", "#ff9bc6"][k - 1] || "#fff"); if (save.voos < 3 || contaT < 1) { const dx = S(T * 2.6) * W * 0.16; g.font = "46px " + FONT; g.textAlign = "center"; g.fillText("👆", W / 2 + dx, H * 0.78); escreve("Arraste o dedo para voar!", W / 2, H * 0.71, Math.min(26, W * 0.062), "#ffffff"); } }
       if (estado === "voo" && p.en >= 1 && p.cheioT > 2.5 && p.turbo <= 0) { const r = bt.getBoundingClientRect(); escreve("APERTE!", r.left + r.width / 2, r.top - 18 - Math.abs(S(T * 5)) * 8, 24, "#7fe7ff"); }
       if (bonus) { const q = 1 - bonus.t / bonus.dur; pilula(W * 0.2, by + 24, W * 0.6, 12, "rgba(43,29,74,0.5)"); pilula(W * 0.2, by + 24, Math.max(12, W * 0.6 * q), 12, AR[Math.floor(T * 8) % 6]); }
     }
+    if (ler && estado === "voo") hudLer();
     for (const q of txts) { const k = 0.6 + 0.4 * Math.min(1, q.t / 0.12); let t = Math.min(q.tam, q.tam * W / 430); g.font = "bold " + Math.round(t) + "px " + FONT; const w = g.measureText(q.s).width + t * 0.3; if (w > W * 0.94) t *= (W * 0.94) / w; g.save(); g.globalAlpha = Math.min(1, (q.vida - q.t) / 0.3); g.translate(W / 2, H * q.y - q.t * 12 + txts.slice(0, txts.indexOf(q)).filter((o) => Math.abs(o.y - q.y) < 0.09).length * t * 1.25); g.scale(k, k); g.rotate(S(T * 8 + q.tam) * 0.03); escreve(q.s, 0, 0, t, q.col); g.restore(); }
     const cheio = p.en >= 1 && p.turbo <= 0, e = (p.turbo > 0 ? p.turbo / 3 : p.en).toFixed(2) + (cheio ? "c" : ""); if (e !== btK) { btK = e; btA.style.setProperty("--p", (p.turbo > 0 ? p.turbo / 3 : p.en) * 360 + "deg"); bt.classList.toggle("cheio", cheio); }
   }
 
   /* ---------------- telas ---------------- */
-  function telas(q) { for (const k of ["menu", "res", "pausa"]) $(k).classList.toggle("hidden", k !== q); const j = q === null; bt.classList.toggle("hidden", !j); $("pausaBt").classList.toggle("hidden", !j); }
+  function telas(q) { for (const k of ["menu", "res", "pausa"]) $(k).classList.toggle("hidden", k !== q); const j = q === null; bt.classList.toggle("hidden", !j || !!ler); $("ouve").classList.toggle("hidden", !j || !ler); $("pausaBt").classList.toggle("hidden", !j); }
   function estrelas(e) { return [1, 2, 4].map((k) => '<b class="' + (e & k ? "on" : "") + '">★</b>').join(""); }
   function montaMenu() {
     const b = $("cursos"); b.textContent = ""; CURSOS.forEach((q, i) => { const o = document.createElement("button"); o.className = "curso" + (q === c ? " sel" : ""); o.style.background = "linear-gradient(170deg," + q.cor[0] + "," + q.cor[1] + ")"; o.innerHTML = '<span class="e">' + q.icone + '</span><span class="st">' + estrelas(save.estrelas[q.id] | 0) + "</span>" + (save.melhor[q.id] === 1 ? "<i>🏆</i>" : ""); o.setAttribute("aria-label", q.nome); o.addEventListener("click", () => { if (c === q) return; sfx.blip(); novoVoo(i, NIVEIS.indexOf(nv)); persist(); p.s = 0; estado = "menu"; chao(-330, 60, 99); montaMenu(); }); b.append(o); });
@@ -317,13 +349,14 @@
   }
   function vaiMenu() { guardaMoedas(); estado = "menu"; Som.vento(0); Som.tempo(1); novoVoo(CURSOS.indexOf(c), NIVEIS.indexOf(nv)); estado = "menu"; chao(-330, 60, 99); telas("menu"); montaMenu(); Cofre.syncButtons(); Som.musica("menu"); }
   function resultado() {
+    if (ler) { fimLer(); return; }
     estado = "res"; const f = final, m = nv.sk ? ["", "🥇", "🥈", "🥉"][p.lugar] || "🎈" : "🕊️"; Som.musica("festa"); $("resMed").textContent = m; $("resTit").textContent = nv.sk ? (p.lugar === 1 ? "Você ganhou!" : p.lugar <= 3 ? p.lugar + "º lugar!" : "Você chegou!") : "Que voo lindo!";
     $("resMoe").textContent = p.n + " + " + f.premio + (f.rec ? "  recorde!" : ""); const M3 = [["🏅", nv.sk ? "Chegar no pódio" : "Completar o voo", 1], ["🪙", "Pegar 150 moedas", 2], ["✨", "Achar o portal secreto", 4]]; $("resMis").innerHTML = M3.map(([e, t, k]) => '<div class="mis' + (f.e & k ? " ok" : "") + '"><span>' + e + "</span><em>" + t + '</em><b>★</b></div>').join("");
     $("resOuro").classList.toggle("hidden", !f.asaOuro); const pr = (f.i + 1) % 5; $("resProx").textContent = CURSOS[pr].icone + " PRÓXIMA ▶"; telas("res"); Cofre.syncButtons(); if (f.asaOuro) { sfx.portal(); Som.fala("Uau! Você ganhou a asa de ouro!"); }
   }
   function pausa() { if (!["voo", "conta", "fim"].includes(estado)) return; antesPausa = estado; estado = "pausa"; Som.pausa(true); telas("pausa"); }
   function continua() { if (estado !== "pausa") return; estado = antesPausa; Som.pausa(false); telas(null); }
-  $("jogar").addEventListener("click", () => comeca(CURSOS.indexOf(c), NIVEIS.indexOf(nv))); $("resProx").addEventListener("click", () => comeca((final.i + 1) % 5, NIVEIS.indexOf(nv))); $("resDeNovo").addEventListener("click", () => comeca(final.i, NIVEIS.indexOf(nv))); $("resMenu").addEventListener("click", vaiMenu); $("pausaBt").addEventListener("click", pausa); $("volta").addEventListener("click", continua); $("sai").addEventListener("click", vaiMenu);
+  $("jogar").addEventListener("click", () => comeca(CURSOS.indexOf(c), NIVEIS.indexOf(nv))); $("ouve").addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); if (estado === "voo" || estado === "conta") dizPalavra(); }); $("resProx").addEventListener("click", () => ler ? (location.href = "../ler/") : comeca((final.i + 1) % 5, NIVEIS.indexOf(nv))); $("resDeNovo").addEventListener("click", () => ler ? comecaLer(ler.w) : comeca(final.i, NIVEIS.indexOf(nv))); $("resMenu").addEventListener("click", vaiMenu); $("pausaBt").addEventListener("click", pausa); $("volta").addEventListener("click", continua); $("sai").addEventListener("click", () => { if (ler) { guardaMoedas(); location.href = "../ler/"; } else vaiMenu(); });
   $("som").addEventListener("click", () => { Som.mudar(!Som.mudo); save.muted = Som.mudo; montaMenu(); }); bt.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); if (p.en < 1 && p.turbo <= 0) sfx.bump(); turbo(); });
   const loja = { onBuy: () => { sfx.portal(); sfx.big(); }, onUse: () => sfx.blip(), onNo: () => sfx.bump(), onClose: () => pintaChapeu() }; Cofre.button($("loja"), loja); Cofre.button($("loja2"), loja);
 
@@ -339,6 +372,6 @@
 
   let ult = 0, solto = true;
   function laco(t) { const ms = t - ult, dt = Math.min(0.05, ms / 1000) || 0.016; if (ult && estado === "voo") regula(ms); ult = t; if (solto) try { controle(); if (estado !== "pausa" && !Cofre.open) { atualiza(dt); render(dt); } } catch (e) { if (window.console) console.error(e); } requestAnimationFrame(laco); }
-  safeT = parseFloat(getComputedStyle($("safe")).paddingTop) || 0; vaiMenu(); requestAnimationFrame(laco);
-  window.__voo = { p, save, CURSOS, get estado() { return estado; }, get rivais() { return rivais; }, get moedas() { return moedas; }, get objs() { return objs; }, get cena() { return cena; }, get guia() { return guia; }, get bonus() { return bonus; }, get lugar() { return lugar; }, get mis() { return mis; }, get final() { return final; }, comeca, atualiza, render, turbo, poder, solta(v) { solto = v; }, entraPortal, vaiMenu, gl: G.gl, pula(s) { p.s = s; objs = objs.filter((o) => o.s > s); moedas = moedas.filter((o) => o.s > s); for (const r of rivais) r.s = s + rand(-20, 20); chao(s - 70, s + 385, 99); } };
+  safeT = parseFloat(getComputedStyle($("safe")).paddingTop) || 0; vaiMenu(); { const m = /^#ler-([0-7])$/.exec(location.hash); if (m) comecaLer(+m[1]); } requestAnimationFrame(laco);
+  window.__voo = { p, save, CURSOS, get estado() { return estado; }, get rivais() { return rivais; }, get moedas() { return moedas; }, get objs() { return objs; }, get cena() { return cena; }, get guia() { return guia; }, get bonus() { return bonus; }, get lugar() { return lugar; }, get mis() { return mis; }, get final() { return final; }, get ler() { return ler; }, comecaLer, comeca, atualiza, render, turbo, poder, solta(v) { solto = v; }, entraPortal, vaiMenu, gl: G.gl, pula(s) { p.s = s; objs = objs.filter((o) => o.s > s); moedas = moedas.filter((o) => o.s > s); for (const r of rivais) r.s = s + rand(-20, 20); chao(s - 70, s + 385, 99); } };
 })();

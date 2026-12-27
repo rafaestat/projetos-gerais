@@ -138,6 +138,11 @@ Falta o teste que importa: a Lara jogando.
 - Presente do dia, álbum de 24 figurinhas, surpresas do menu e botão 🏠 em todos os jogos.
 - Falta: a Lara jogar num celular de verdade (fluidez do 3D, som e se ela entende o turbo sozinha).
 
+## ✅ Sprint 1.10 — Escolinha dos Dinos (entregue em 27/12/2026)
+
+- Jogo de leitura alinhado ao plano de férias, voo das palavras, área dos pais e cópia do progresso.
+- Falta: ouvir a voz do celular dela nas sílabas soltas (se soar errado, gravar a da família) e o Patelli dizer a letra.
+
 ## 🔜 Sprint 2 — "Teste com a Lara" (próxima)
 
 A Sprint 2 depende do **teste com a Lara**. Antes de programar mais, o ideal é ela

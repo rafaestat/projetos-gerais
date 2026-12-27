@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#3f9a36" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Escolinha dos Dinos 📖</title>
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #7ed0f5; font-family: "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", system-ui, sans-serif; color: #2b1d4a; }
+    button { font: inherit; font-weight: bold; border: none; background: none; color: inherit; cursor: pointer; touch-action: manipulation; }
+    .hidden { display: none !important; }
+    :focus-visible { outline: 4px solid #ff5d8f; outline-offset: 2px; }
+    .tela { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+    .topo { width: 100%; max-width: 760px; display: flex; align-items: center; gap: 10px; flex: none; position: relative; z-index: 3; }
+    .bola { width: 52px; height: 52px; border-radius: 50%; background: #fffdf5; border: 4px solid #ffd23f; font-size: 23px; line-height: 1; display: flex; align-items: center; justify-content: center; flex: none; text-decoration: none; color: #2b1d4a; box-shadow: 0 4px 0 rgba(43, 29, 74, 0.3); }
+    .grande { font-size: clamp(22px, 6.6vw, 32px); color: #fff; background: #ff5d8f; border-radius: 99px; padding: 13px 34px; box-shadow: 0 7px 0 #c93a68; }
+    .grande:active { transform: translateY(5px); box-shadow: 0 2px 0 #c93a68; }
+    /* a letra de ler: sem enfeite, bem aberta */
+    .ler { font-family: "Nunito", "Quicksand", "Varela Round", "Trebuchet MS", Roboto, system-ui, sans-serif; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; }
+    .ler button { text-transform: inherit; letter-spacing: inherit; }
+    body.minusc .ler { text-transform: none; }
+
+    /* ---------- mapa ---------- */
+    #mapa { background: linear-gradient(180deg, #6cc8f5, #c9f2ff 45%, #9be07a); overflow-y: auto; touch-action: pan-y; gap: 12px; }
+    #mapa h1 { flex: 1; text-align: center; color: #fff; line-height: 1; font-size: clamp(22px, 6.6vw, 36px); -webkit-text-stroke: 7px #2b1d4a; paint-order: stroke fill; } #mapa h1 b { color: #ffe14d; }
+    #seguir { display: flex; align-items: center; gap: 10px; text-align: left; border-radius: 26px; padding: 12px 22px; font-size: clamp(20px, 5.8vw, 28px); line-height: 1.05; flex: none; } #seguir small { display: block; font-size: 15px; font-weight: normal; }
+    #ilhas { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 14px; padding-bottom: 10px; }
+    .ilha { border-radius: 28px; border: 5px solid #fff; padding: 10px 12px 14px; box-shadow: 0 6px 0 rgba(43, 29, 74, 0.25); position: relative; }
+    .ilha h2 { font-size: clamp(18px, 5.2vw, 26px); color: #fff; -webkit-text-stroke: 5px #2b1d4a; paint-order: stroke fill; line-height: 1.1; } .ilha p { font-size: 14px; font-weight: bold; color: #2b1d4a; background: rgba(255, 255, 255, 0.75); display: inline-block; border-radius: 99px; padding: 1px 10px; margin: 3px 0 9px; }
+    .ovos { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .ovo { aspect-ratio: 0.8; position: relative; display: block; border-radius: 18px; } .ovo canvas { width: 100%; height: 100%; display: block; } .ovo.agora { animation: pula 1s ease-in-out infinite; } .ovo .st { position: absolute; left: 0; right: 0; bottom: -7px; font-size: clamp(10px, 3.2vw, 15px); color: #ffe14d; -webkit-text-stroke: 3px #2b1d4a; paint-order: stroke fill; letter-spacing: -1px; }
+    .ilha.fechada { filter: saturate(0.25) brightness(0.95); } .ilha .cad { position: absolute; right: 14px; top: 10px; font-size: 28px; }
+    @keyframes pula { 50% { transform: translateY(-6px) scale(1.08); } }
+    #paisBt { font-size: 16px; background: rgba(43, 29, 74, 0.6); color: #fff; border-radius: 99px; padding: 10px 22px; flex: none; margin-bottom: 8px; }
+
+    /* ---------- lição ---------- */
+    #licao { padding-top: max(10px, env(safe-area-inset-top)); }
+    #cena { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #barra { flex: 1; height: 22px; border-radius: 99px; background: rgba(43, 29, 74, 0.45); position: relative; } #barra i { position: absolute; left: 3px; top: 3px; bottom: 3px; border-radius: 99px; background: #ffe14d; min-width: 16px; transition: width 0.4s; }
+    #barra canvas { position: absolute; top: -13px; width: 46px; height: 46px; margin-left: -23px; transition: left 0.4s; }
+    #espaco { flex: 1 1 38%; min-height: 0; width: 100%; }
+    #mesa { flex: none; width: 100%; max-width: 640px; position: relative; z-index: 2; background: rgba(255, 253, 245, 0.95); border: 5px solid #fff; border-radius: 30px; padding: 12px 12px 16px; display: flex; flex-direction: column; align-items: center; gap: 11px; box-shadow: 0 8px 0 rgba(43, 29, 74, 0.25); }
+    #pede { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: clamp(17px, 5vw, 24px); font-weight: bold; text-align: center; line-height: 1.1; min-height: 54px; }
+    #falaBt { width: 54px; height: 54px; border-radius: 50%; background: #4db5ff; color: #fff; font-size: 25px; flex: none; box-shadow: 0 4px 0 #1f7dc4; }
+    #palavra { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 14px; }
+    #palavra.w { gap: 5px; font-size: clamp(36px, 13vw, 72px); line-height: 1.05; } #palavra.f { font-size: clamp(25px, 7.8vw, 44px); line-height: 1.25; }
+    #palavra button { border-radius: 14px; padding: 0 4px; } #palavra.w button:nth-child(odd) { color: #d6286a; } #palavra.w button:nth-child(even) { color: #1f6fc4; } #palavra .luz { background: #ffe14d; }
+    #vagas { display: flex; gap: 8px; justify-content: center; } .vaga { min-width: clamp(58px, 19vw, 104px); height: clamp(58px, 16vw, 84px); border-radius: 18px; border: 4px dashed #b9add2; display: flex; align-items: center; justify-content: center; font-size: clamp(27px, 9vw, 50px); padding: 0 6px; } .vaga.cheia { border: 4px solid #3f9a36; background: #dff7c8; } .vaga.luz { background: #ffe14d; } .vaga.vez { border-color: #ff5d8f; }
+    #opcoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; }
+    .op { min-width: clamp(76px, 25vw, 130px); height: clamp(74px, 21vw, 108px); border-radius: 24px; background: #ffd23f; border: 5px solid #fff; box-shadow: 0 6px 0 #d99a00; font-size: clamp(31px, 10.5vw, 56px); padding: 0 12px; display: flex; align-items: center; justify-content: center; gap: 2px; transition: transform 0.12s, opacity 0.2s; } .op:active { transform: translateY(4px); }
+    .op.fig { background: #e9f6ff; box-shadow: 0 6px 0 #8cc4e8; padding: 0 6px; flex: 1 1 28%; min-width: 0; height: clamp(92px, 27vw, 140px); font-size: clamp(44px, 15vw, 84px); font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; } .op.fig.dois { font-size: clamp(29px, 9.6vw, 58px); }
+    .op canvas { width: 1.18em; height: 1.18em; } .op.some { opacity: 0.22; transform: scale(0.85); pointer-events: none; } .op.certa { background: #a9ec7c; box-shadow: 0 6px 0 #3f9a36; } .op.dica { animation: pula 0.7s ease-in-out infinite; } .op.foi { visibility: hidden; }
+    .op.treme { animation: treme 0.4s; } @keyframes treme { 25% { transform: translateX(-9px) rotate(-3deg); } 75% { transform: translateX(9px) rotate(3deg); } }
+    .voa { position: fixed; z-index: 9; pointer-events: none; transition: transform 0.45s cubic-bezier(0.4, -0.4, 0.8, 0.6), opacity 0.45s; }
+    #figura { font-size: clamp(56px, 18vw, 96px); line-height: 1.05; display: flex; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; } #figura canvas { width: 1.15em; height: 1.15em; }
+
+    /* ---------- fim / pausa / pais ---------- */
+    #fim { background: linear-gradient(180deg, rgba(43, 29, 74, 0.1), rgba(43, 29, 74, 0.6)); justify-content: flex-end; z-index: 5; gap: 12px; text-align: center; }
+    #fim .cx { background: #fffdf5; border: 5px solid #ffe14d; border-radius: 30px; padding: 14px 18px 18px; width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 10px; } #fim h2 { font-size: clamp(24px, 7.4vw, 36px); color: #d6286a; line-height: 1.05; } #fim .est { font-size: 46px; line-height: 1; color: #ddd3ea; } #fim .est b { color: #ffb400; } #fim p { font-weight: bold; font-size: 18px; }
+    .medio { font-size: 18px; color: #fff; background: #7d44d6; border-radius: 99px; padding: 10px 20px; text-decoration: none; font-weight: bold; }
+    #pais { background: #fffdf5; overflow-y: auto; touch-action: pan-y; z-index: 6; gap: 14px; align-items: stretch; } #pais > * { max-width: 680px; width: 100%; margin: 0 auto; flex: none; } #pais, #pais button, #pais input, #conta { font-family: system-ui, sans-serif; }
+    #pais h2 { font-size: 24px; flex: 1; } #pais h3 { font-size: 19px; margin-bottom: 6px; } #pais section { border: 2px solid #e5dcf3; border-radius: 18px; padding: 14px; background: #fff; } #pais p { font-size: 16px; line-height: 1.4; margin-bottom: 8px; }
+    #pais .bt { background: #7d44d6; color: #fff; border-radius: 12px; padding: 12px 16px; font-size: 16px; } #pais .bt.leve { background: #ece6f6; color: #2b1d4a; } #pais .bt.sel { background: #2b1d4a; color: #fff; } .fila { display: flex; flex-wrap: wrap; gap: 8px; }
+    #tab { width: 100%; border-collapse: collapse; font-size: 15px; } #tab th, #tab td { text-align: left; padding: 8px 4px; border-bottom: 1px solid #ece6f6; vertical-align: middle; } #tab td:nth-child(n + 2), #tab th:nth-child(n + 2) { text-align: center; } #tab .bt { padding: 7px 10px; font-size: 14px; }
+    #gravar { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; } .g { display: flex; align-items: center; gap: 6px; border: 2px solid #ece6f6; border-radius: 12px; padding: 5px 6px 5px 10px; font-weight: bold; } .g span { flex: 1; } .g button { width: 38px; height: 38px; border-radius: 50%; background: #ece6f6; font-size: 16px; } .g.rec { border-color: #d6283c; } .g.rec .r { background: #d6283c; }
+    #conta { position: absolute; inset: 0; z-index: 8; background: rgba(43, 29, 74, 0.7); display: flex; align-items: center; justify-content: center; } #conta .cx { background: #fff; border-radius: 22px; padding: 20px; width: min(88vw, 340px); text-align: center; display: flex; flex-direction: column; gap: 14px; font-size: 20px; } #conta .fila { justify-content: center; } #conta .fila button { background: #ece6f6; border-radius: 12px; min-width: 72px; padding: 14px; font-size: 22px; }
+    #semSom { position: relative; z-index: 3; background: #2b1d4a; color: #ffe14d; border-radius: 99px; padding: 10px 20px; font-size: 18px; margin-top: 8px; }
+    @media (min-aspect-ratio: 1/1) and (max-height: 620px) {
+      #licao { align-items: flex-end; } #licao .topo { max-width: none; } #espaco { flex: 1; } #mesa { width: 58%; padding: 8px 10px 12px; gap: 7px; margin-bottom: auto; } #pede { min-height: 40px; font-size: 16px; } #falaBt { width: 42px; height: 42px; font-size: 20px; } #figura { font-size: 44px; } #palavra.w { font-size: 42px; } #palavra.f { font-size: 25px; } .vaga { min-width: 64px; height: 50px; font-size: 28px; } .op { min-width: 80px; height: 58px; font-size: 31px; border-radius: 18px; } .op.fig { height: 72px; font-size: 44px; } .op.fig.dois { font-size: 32px; } .bola { width: 44px; height: 44px; } .ovo { aspect-ratio: 1; } #fim { justify-content: center; }
+    }
+    @media (prefers-reduced-motion: reduce) { .ovo.agora, .op.dica { animation: none; } }
+  </style>
+</head>
+<body>
+  <div id="mapa" class="tela">
+    <div class="topo"><a class="bola" href="../" aria-label="Voltar para todos os joguinhos">🏠</a><h1>Escolinha dos <b>Dinos</b></h1><button id="som" class="bola" aria-label="Som">🔊</button></div>
+    <button id="seguir" class="grande"></button>
+    <div id="ilhas"></div>
+    <button id="paisBt">👨‍👩‍👧 Para a mamãe e o papai</button>
+  </div>
+
+  <div id="licao" class="tela hidden">
+    <canvas id="cena" aria-hidden="true"></canvas>
+    <div class="topo"><button id="sai" class="bola" aria-label="Voltar para o mapa">✕</button><div id="barra"><i></i><canvas id="barraLara" width="92" height="92"></canvas></div></div>
+    <button id="semSom" class="hidden">🔇 Toque para ligar o som</button>
+    <div id="espaco"></div>
+    <div id="mesa" aria-live="polite"><div id="pede"><button id="falaBt" aria-label="Ouvir de novo">🔊</button><span id="pedeTxt"></span></div><div id="figura"></div><div id="palavra" class="ler"></div><div id="vagas" class="ler"></div><div id="opcoes"></div></div>
+  </div>
+
+  <div id="fim" class="tela hidden"><div class="cx"><h2 id="fimTit"></h2><div id="fimEst" class="est"></div><p id="fimTxt"></p><button id="fimProx" class="grande"></button><button id="fimMapa" class="medio">🗺️ Mapa</button></div></div>
+
+  <div id="pais" class="tela hidden">
+    <div class="topo"><h2>Para a mamãe e o papai</h2><button id="paisX" class="bola" aria-label="Fechar">✕</button></div>
+    <section><h3>Como ela está indo</h3><p id="resumo"></p><table id="tab"></table><p style="margin-top:10px" id="treinar"></p></section>
+    <section><h3>Guardar o progresso</h3><p id="guardado"></p><div class="fila"><button id="guardar" class="bt">Guardar uma cópia</button><button id="trazer" class="bt leve">Trazer uma cópia</button><input id="arq" type="file" accept=".txt,.json,text/plain,application/json" class="hidden" /></div><p id="copiaTxt" style="margin-top:10px" role="status"></p></section>
+    <section><h3>Letra</h3><div class="fila" id="letras"></div></section>
+    <section id="secGravar"><h3>Gravar a sua voz</h3><p>A voz do celular às vezes erra sílaba solta. Se quiser, grave a sua: toque no microfone, fale e toque de novo. Fica só neste celular e não entra na cópia.</p><div class="fila" id="gravSem"></div><div id="gravar"></div><p id="gravTxt" style="margin-top:8px" role="status"></p></section>
+  </div>
+  <div id="conta" class="hidden" role="dialog" aria-label="Só para adultos"><div class="cx"><b id="contaTxt"></b><div class="fila" id="contaOps"></div><button id="contaX" style="font-size:16px">Voltar</button></div></div>
+
+  <script src="../cofre.js"></script>
+  <script src="../som.js"></script>
+  <script src="../copia.js"></script>
+  <script src="licoes.js"></script>
+  <script src="voz.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
