@@ -54,12 +54,13 @@
     #opcoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; }
     .op { min-width: clamp(76px, 25vw, 130px); height: clamp(74px, 21vw, 108px); border-radius: 24px; background: #ffd23f; border: 5px solid #fff; box-shadow: 0 6px 0 #d99a00; font-size: clamp(31px, 10.5vw, 56px); padding: 0 12px; display: flex; align-items: center; justify-content: center; gap: 2px; transition: transform 0.12s, opacity 0.2s; } .op:active { transform: translateY(4px); }
     .op.fig { background: #e9f6ff; box-shadow: 0 6px 0 #8cc4e8; padding: 0 6px; flex: 1 1 28%; min-width: 0; height: clamp(92px, 27vw, 140px); font-size: clamp(44px, 15vw, 84px); font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; } .op.fig.dois { font-size: clamp(29px, 9.6vw, 58px); }
-    .op canvas { width: 1.18em; height: 1.18em; } .op.some { opacity: 0.22; transform: scale(0.85); pointer-events: none; } .op.certa { background: #a9ec7c; box-shadow: 0 6px 0 #3f9a36; } .op.dica { animation: pula 0.7s ease-in-out infinite; } .op.foi { visibility: hidden; }
+    .op canvas { width: 1.18em; height: 1.18em; } .op.some { opacity: 0.22; transform: scale(0.85); pointer-events: none; } .op.certa { background: #a9ec7c; box-shadow: 0 6px 0 #3f9a36; } .op.foi { visibility: hidden; }
     .op.treme { animation: treme 0.4s; } @keyframes treme { 25% { transform: translateX(-9px) rotate(-3deg); } 75% { transform: translateX(9px) rotate(3deg); } }
     .voa { position: fixed; z-index: 9; pointer-events: none; transition: transform 0.45s cubic-bezier(0.4, -0.4, 0.8, 0.6), opacity 0.45s; }
     #figura { font-size: clamp(56px, 18vw, 96px); line-height: 1.05; display: flex; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; } #figura canvas { width: 1.15em; height: 1.15em; }
 
     #tpG { flex: none; background: #2b1d4a; color: #7dffb0; border: 3px solid #fff; border-radius: 99px; padding: 6px 11px; font-size: 18px; font-weight: bold; white-space: nowrap; } #tpG.sobe { animation: sobe 0.7s; background: #2f9e5b; color: #fff; } @keyframes sobe { 40% { transform: scale(1.35); } }
+    #vidas { align-self: flex-start; position: relative; z-index: 3; margin-top: 8px; background: rgba(43, 29, 74, 0.6); border-radius: 99px; padding: 5px 12px; font-size: 20px; line-height: 1.2; letter-spacing: 2px; flex: none; } #palavra button:disabled { cursor: default; }
     #tpCfg > div { margin-bottom: 10px; } #tpCfg b { display: block; margin-bottom: 5px; font-size: 15px; }
 
     /* ---------- fim / pausa / pais ---------- */
@@ -76,7 +77,7 @@
     @media (min-aspect-ratio: 1/1) and (max-height: 620px) {
       #licao { align-items: flex-end; } #licao .topo { max-width: none; } #espaco { flex: 1; } #mesa { width: 58%; padding: 8px 10px 12px; gap: 7px; margin-bottom: auto; } #pede { min-height: 40px; font-size: 16px; } #falaBt { width: 42px; height: 42px; font-size: 20px; } #figura { font-size: 44px; } #palavra.w { font-size: 42px; } #palavra.f { font-size: 25px; } .vaga { min-width: 64px; height: 50px; font-size: 28px; } .op { min-width: 80px; height: 58px; font-size: 31px; border-radius: 18px; } .op.fig { height: 72px; font-size: 44px; } .op.fig.dois { font-size: 32px; } .bola { width: 44px; height: 44px; } .ovo { aspect-ratio: 1; } #fim { justify-content: center; }
     }
-    @media (prefers-reduced-motion: reduce) { .ovo.agora, .op.dica { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .ovo.agora { animation: none; } }
   </style>
 </head>
 <body>
@@ -91,6 +92,7 @@
     <canvas id="cena" aria-hidden="true"></canvas>
     <div class="topo"><button id="sai" class="bola" aria-label="Voltar para o mapa">✕</button><div id="barra"><i></i><canvas id="barraLara" width="92" height="92"></canvas></div><div id="tpG" class="hidden" role="status"></div></div>
     <button id="semSom" class="hidden">🔇 Toque para ligar o som</button>
+    <div id="vidas" role="img"></div>
     <div id="espaco"></div>
     <div id="mesa" aria-live="polite"><div id="pede"><button id="falaBt" aria-label="Ouvir de novo">🔊</button><span id="pedeTxt"></span></div><div id="figura"></div><div id="palavra" class="ler"></div><div id="vagas" class="ler"></div><div id="opcoes"></div></div>
   </div>

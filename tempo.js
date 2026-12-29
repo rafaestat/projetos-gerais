@@ -2,26 +2,31 @@
    Tempo de joguinho da Lara
    - Um tanque de minutos: enche até 15, esvazia enquanto um jogo está na
      tela e enche de novo 2 horas depois. Nunca passa de 45 no dia.
-   - A Escolinha não gasta tempo, e cada resposta certa de primeira põe
-     minutos no tanque (sem passar de 15 nem do limite do dia).
+   - A Escolinha não gasta tempo, e cada resposta certa vale minutos,
+     que só entram no tanque quando ela termina a lição (sem passar de 15
+     nem do limite do dia). Perdeu a lição: não ganha nada e fica um tempo
+     sem poder ganhar.
    - O menu mostra quanto falta; nos jogos há um reloginho na beirada.
    Os pais mudam tudo em ler/#pais. O tempo é dividido entre os celulares
    ligados à planilha (regras em nuvem.js).
    ==================================================================== */
 window.Tempo = (() => {
   "use strict";
-  const K = "lara.tempo.v1", PADRAO = { liga: 1, vez: 15, dia: 45, pausa: 120, acerto: 1 }, DESCANSO = 600e3;   // mesmo na hora de encher, espera 10 min desde a última brincadeira
+  const K = "lara.tempo.v1", PADRAO = { liga: 1, vez: 15, dia: 45, pausa: 120, acerto: 1, vidas: 3, castigo: 10 }, DESCANSO = 600e3;   // mesmo na hora de encher, espera 10 min desde a última brincadeira
   const pg = /\/(corrida|hopper|voo|ler)\//.exec(location.pathname), JOGO = pg && pg[1] !== "ler" ? pg[1] : "", z = (n) => String(n).padStart(2, "0"), chave = (d) => d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate());
   // sempre lê do aparelho antes de mexer: outra aba ou outro celular pode ter gastado tempo
   function le() {
     let s; try { s = JSON.parse(localStorage.getItem(K) || "{}") || {}; } catch (e) { s = {}; } s.cfg = { ...PADRAO, ...s.cfg }; if (!s.dias || typeof s.dias !== "object") s.dias = {}; const max = s.cfg.vez * 60, a = Date.now(), k = chave(new Date());
-    s.hoje = { u: 0, g: 0, x: 0, ...s.dias[k] }; s.volta = Math.min(+s.volta || 0, a + s.cfg.pausa * 60e3); s.ult = Math.min(+s.ult || 0, a);
+    s.hoje = { u: 0, g: 0, x: 0, ...s.dias[k] }; s.volta = Math.min(+s.volta || 0, a + s.cfg.pausa * 60e3); s.ult = Math.min(+s.ult || 0, a); s.cast = Math.min(+s.cast || 0, a + s.cfg.castigo * 60e3);
     if (!s.volta || typeof s.t !== "number" || (a >= s.volta && a - s.ult >= DESCANSO)) { s.t = max; s.volta = 0; s.vazio = 0; } s.t = Math.max(0, Math.min(max, s.t)); s.max = max; s.doDia = Math.max(0, s.cfg.dia * 60 + s.hoje.x - s.hoje.u); s.tem = Math.min(s.t, s.doDia); s.quando = Math.max(s.volta, s.ult + DESCANSO); return s;
   }
-  function grava(s) { s.dias[chave(new Date())] = s.hoje; try { localStorage.setItem(K, JSON.stringify({ v: 1, cfg: s.cfg, dias: s.dias, t: s.t, volta: s.volta, ult: s.ult, vazio: s.vazio })); } catch (e) { /* sem espaço: segue contando na próxima */ } }
+  function grava(s) { s.dias[chave(new Date())] = s.hoje; try { localStorage.setItem(K, JSON.stringify({ v: 1, cfg: s.cfg, dias: s.dias, t: s.t, volta: s.volta, ult: s.ult, vazio: s.vazio, cast: s.cast })); } catch (e) { /* sem espaço: segue contando na próxima */ } }
   function gasta(seg) { const s = le(); s.hoje.u += seg; s.t = Math.max(0, s.t - seg); s.ult = Date.now(); if (!s.vazio) s.volta = s.ult + s.cfg.pausa * 60e3; if (!s.t) s.vazio = 1; grava(s); return le(); }
   // devolve quantos minutos entraram de verdade
-  function ganha() { const s = le(), n = Math.min(s.cfg.acerto * 60, s.max - s.t, s.doDia - s.t); if (!s.cfg.liga || !(n > 0)) return 0; s.t += n; s.hoje.g += n; grava(s); return n / 60; }
+  function ganha(certas) { const s = le(), n = Math.min(s.cfg.acerto * 60 * certas, s.max - s.t, s.doDia - s.t); if (!s.cfg.liga || s.cast > Date.now() || !(n > 0)) return 0; s.t += n; s.hoje.g += n; grava(s); return n / 60; }
+  // castigo() = até quando ela está sem ganhar tempo (0 = pode ganhar)
+  function castiga() { const s = le(); s.cast = Date.now() + s.cfg.castigo * 60e3; grava(s); }
+  function castigo() { const c = le().cast; return c > Date.now() ? c : 0; }
   function libera() { const s = le(); s.hoje.x += Math.max(0, s.max - s.doDia); s.t = s.max; if (!s.volta) s.volta = Date.now() + s.cfg.pausa * 60e3; grava(s); }
   function configura(o) { const s = le(); Object.assign(s.cfg, o); grava(s); }
   const estado = () => { const s = le(); return { liga: !!s.cfg.liga, cfg: s.cfg, tem: s.cfg.liga ? s.tem : Infinity, tanque: s.t, max: s.max, doDia: s.doDia, usado: s.hoje.u, ganho: s.hoje.g, total: s.cfg.dia * 60 + s.hoje.x, quando: s.quando, dias: s.dias, cheio: s.max - s.t < 1 || s.doDia - s.t < 1 }; }, acabou = () => { const e = estado(); return e.liga && e.tem <= 0; };
@@ -54,8 +59,8 @@ window.Tempo = (() => {
       r.style.background = "conic-gradient(" + (modo === "tem" ? "#7dffb0" : "#ffe14d") + " " + k * 360 + "deg, rgba(255,255,255,.22) 0)"; rs.textContent = modo === "tem" ? "🦖" : modo === "espera" ? "😴" : "🌙"; const h1 = Math.floor(min(falta / 1000) / 60), m1 = min(falta / 1000) % 60;
       h.textContent = modo === "tem" ? "Dá para jogar " + minutos(min(e.tem)) + "!" : modo === "espera" ? "O dino foi descansar" : "Por hoje acabou!"; p.textContent = modo === "tem" ? "O tanque enche até " + e.cfg.vez + " minutos." : modo === "espera" ? "Ele acorda às " + relogio(e.quando) + ". Falta " + (h1 ? h1 + " h" + (m1 ? " e " + m1 + " min" : "") : m1 + " min") + "." : "Amanhã tem mais joguinho. A Escolinha continua aberta!";
       dp.textContent = "Hoje: jogou " + Math.floor(e.usado / 60) + " de " + Math.round(e.total / 60) + " min"; const n = Math.max(1, Math.round(e.total / 300)); if (db.children.length !== n) { db.textContent = ""; for (let i = 0; i < n; i++) { const q = el("i"); q.append(el("b")); db.append(q); } } [...db.children].forEach((q, i) => { const u = Math.min(1, Math.max(0, (e.usado - (i * e.total) / n) / (e.total / n))); q.firstChild.style.width = (1 - u) * 100 + "%"; });
-      const da = e.liga && e.cfg.acerto > 0 && !e.cheio; b1.style.display = da || modo !== "tem" ? "" : "none"; b1.innerHTML = da ? "📖 Fazer palavrinhas<small>cada uma certa de primeira dá +" + e.cfg.acerto + " min</small>" : "📖 Ir para a Escolinha"; b2.textContent = modo === "tem" ? "JOGAR ▶" : "Voltar"; b2.className = modo === "tem" ? (b1.style.display ? "" : "leve") : "leve";
-      if (antes !== modo) { diz(modo === "tem" ? (antes ? "Oba! O dino acordou! Já pode jogar!" : "Dá para jogar " + minutos(min(e.tem)) + "!") : modo === "espera" ? "O dino foi descansar. Quer fazer umas palavrinhas para ganhar mais tempo?" : "Por hoje acabou! Amanhã tem mais joguinho."); antes = modo; }
+      const da = e.liga && e.cfg.acerto > 0 && !e.cheio; b1.style.display = da || modo !== "tem" ? "" : "none"; b1.innerHTML = da ? "📖 Fazer palavrinhas<small>" + (castigo() ? "perdeu a lição: só ganha tempo às " + relogio(castigo()) : "termine a lição: cada certa dá +" + e.cfg.acerto + " min") + "</small>" : "📖 Ir para a Escolinha"; b2.textContent = modo === "tem" ? "JOGAR ▶" : "Voltar"; b2.className = modo === "tem" ? (b1.style.display ? "" : "leve") : "leve";
+      if (antes !== modo) { diz(modo === "tem" ? (antes ? "Oba! O dino acordou! Já pode jogar!" : "Dá para jogar " + minutos(min(e.tem)) + "!") : modo === "espera" ? castigo() ? "O dino foi descansar." : "O dino foi descansar. Quer fazer umas palavrinhas para ganhar mais tempo?" : "Por hoje acabou! Amanhã tem mais joguinho."); antes = modo; }
     }
     pinta(); rel = setInterval(pinta, 1000);
   }
@@ -79,5 +84,5 @@ window.Tempo = (() => {
       mostra(estado()); setInterval(passa, 1000); document.addEventListener("visibilitychange", () => { ant = performance.now(); }); addEventListener("pageshow", (e) => { if (e.persisted) { if (fim || acabou()) vai(); else ant = performance.now(); } });
     }
   }
-  return { estado, acabou, gasta, ganha, libera, configura, painel, min, minutos, relogio, chave, get fim() { return fim; } };
+  return { estado, acabou, gasta, ganha, castiga, castigo, libera, configura, painel, min, minutos, relogio, chave, get fim() { return fim; } };
 })();

@@ -21,7 +21,7 @@ Compartilhados: `cofre.js` (moedas, lojinha, desenhos) e `som.js` (som do menu e
 - Segue o plano de alfabetização da família: 8 ilhas (semanas 0 a 7), com as mesmas palavras e frases. Lista em `ler/licoes.js`.
 - Cada ilha tem 6 ovos: Sílabas, Montar, Ler, Mágica (troca uma letra), Frases e Desafio (as 10 palavras do plano). Com
   **7 de 10 lidas direto**, abre a ilha seguinte. O 🪂 é o **voo das palavras** (`voo/#ler-N`).
-- Errar nunca custa nada: o dino mostra qual era, dá uma dica e a pergunta volta no fim da lição.
+- Uma chance por pergunta, sem dicas: na hora de ler, o jogo não fala a palavra antes da resposta. Errou, perdeu aquela, ouve qual era e segue. Com 3 erros perde a lição e começa do zero.
 - **Progresso:** salvo no aparelho a cada resposta (`localStorage`, chave `laraLer.v1`); volta na mesma pergunta.
   `copia.js` pede ao navegador para não apagar e gera um arquivo com o progresso de todos os joguinhos.
 - **Para os pais** (`ler/#pais`): palavras lidas direto por semana, o que vale treinar, liberar ilhas, letra bastão ou
@@ -30,7 +30,7 @@ Compartilhados: `cofre.js` (moedas, lojinha, desenhos) e `som.js` (som do menu e
 ## ⏳ Tempo de joguinho (`tempo.js`)
 
 - Um tanque de **15 minutos** esvazia enquanto um jogo está na tela e enche de novo **2 horas** depois. Máximo de **45 minutos por dia**.
-- A Escolinha não gasta tempo. Cada resposta certa de primeira põe **+1 minuto** no tanque, sem passar de 15 nem dos 45 do dia.
+- A Escolinha não gasta tempo. Cada resposta certa vale **+1 minuto**, cada erro tira um, e eles só entram no tanque se ela terminar a lição. Perdeu a lição: não ganha nada e fica 10 minutos sem ganhar tempo. Tudo sem passar de 15 nem dos 45 do dia.
 - Avisa quando faltam 2 minutos e 30 segundos; no fim guarda as moedas e volta para o menu, com a hora em que libera.
 - **Para os pais** (`ler/#pais`): mudar os quatro números, liberar mais uma vez, desligar o limite e ver os minutos por dia.
 - Chave `lara.tempo.v1`; entre celulares ligados à planilha o tempo é um só. Não entra na cópia em arquivo, para uma cópia antiga não zerar o tempo.
