@@ -30,7 +30,7 @@ Compartilhados: `cofre.js` (moedas, lojinha, desenhos) e `som.js` (som do menu e
 ## ⏳ Tempo de joguinho (`tempo.js`)
 
 - Um tanque de **15 minutos** esvazia enquanto um jogo está na tela e enche de novo **2 horas** depois. Máximo de **45 minutos por dia**.
-- A Escolinha não gasta tempo. Cada resposta certa vale **+1 minuto**, cada erro tira um, e eles só entram no tanque se ela terminar a lição. Perdeu a lição: não ganha nada e fica 10 minutos sem ganhar tempo. Tudo sem passar de 15 nem dos 45 do dia.
+- A Escolinha não gasta tempo. Cada resposta certa vale **+1 minuto**, cada erro tira um, e eles só entram no tanque se ela terminar a lição. Perdeu a lição: não ganha nada e fica 10 minutos sem ganhar tempo. As palavrinhas dão no máximo **5 minutos** até o próximo descanso, e tudo sem passar de 15 nem dos 45 do dia.
 - Avisa quando faltam 2 minutos e 30 segundos; no fim guarda as moedas e volta para o menu, com a hora em que libera.
 - **Para os pais** (`ler/#pais`): mudar os quatro números, liberar mais uma vez, desligar o limite e ver os minutos por dia.
 - Chave `lara.tempo.v1`; entre celulares ligados à planilha o tempo é um só. Não entra na cópia em arquivo, para uma cópia antiga não zerar o tempo.

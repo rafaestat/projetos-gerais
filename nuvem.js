@@ -11,7 +11,7 @@
    ==================================================================== */
 window.Nuvem = (() => {
   "use strict";
-  const K = "lara.nuvem.v1", F = "lara.nuvem.fila", MAXF = 3000, VERSAO = "v14";   // suba a versão a cada melhoria: é ela que separa o antes do depois nas estatísticas
+  const K = "lara.nuvem.v1", F = "lara.nuvem.fila", MAXF = 3000, VERSAO = "v15";   // suba a versão a cada melhoria: é ela que separa o antes do depois nas estatísticas
   const le = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }, igual = (a, b) => ordenado(a) === ordenado(b), copia = (o) => (o === undefined ? undefined : JSON.parse(JSON.stringify(o)));
   function ordenado(o) { return o && typeof o === "object" && !Array.isArray(o) ? "{" + Object.keys(o).sort().map((k) => k + ":" + ordenado(o[k])).join() + "}" : JSON.stringify(o) + ""; }
   /* regras: soma, maior, menor (0 = ainda não tem), bits, tempo (data maior), meu (não sai deste celular), ult (quem mexeu por último) */
@@ -22,7 +22,7 @@ window.Nuvem = (() => {
     "asaDelta.v1": { muted: "meu", estrelas: { "*": "bits" }, melhor: { "*": "menor" }, voos: "soma", portais: "soma", aros: "soma", curso: "ult", nivel: "ult" },
     "lara.parque.v1": { dia: "data", ganhoDia: "data", baloes: "soma", sol: "soma", presentes: "soma" },
     "laraLer.v1": { muted: "meu", itens: { "*": "item" }, sil: { "*": { ok: "soma", er: "soma" } }, dias: { "*": "soma" }, filhotes: "soma", atual: "licao" },
-    "lara.tempo.v1": { cfg: { "*": "ult" }, dias: { "*": { "*": "soma" } }, t: "soma", volta: "maior", ult: "maior", vazio: "maior", cast: "maior" },
+    "lara.tempo.v1": { cfg: { "*": "ult" }, dias: { "*": { "*": "soma" } }, t: "soma", volta: "maior", ult: "maior", vazio: "maior", cast: "maior", gc: "soma" },
   }, CHAVES = Object.keys(R), SO_ULT = { char: 1, color: 1, cc: 1 };
   const obj = (o) => o && typeof o === "object" && !Array.isArray(o), dt = (s) => { const m = String(s || "").split("-").map(Number); return m.length === 3 ? m[0] * 10000 + m[1] * 100 + m[2] : 0; };
   function junta(r, b, l, v, nome) {   // b = era, l = aqui, v = lá
